@@ -4,13 +4,28 @@ using System.Collections.Generic;
 namespace CarMatch.Core {
     public enum SolveResult { Solvable, Unsolvable, Unknown }
 
+    public readonly struct SolverStep {
+        public readonly bool FromWaiting;
+        public readonly int X, Y; // Waiting-row taps use X as the index.
+
+        public SolverStep(bool fromWaiting, int x, int y) {
+            FromWaiting = fromWaiting;
+            X = x;
+            Y = y;
+        }
+    }
+
     // Can the game still be won without boosters? Depth-first search over taps that remembers
     // dead ends (03_LEVELS_AND_DIFFICULTY.md section 2). Unknown means the state limit ran out;
     // callers treat it as "not proven", never as solvable.
     public static class Solver {
-        public static SolveResult Solve(GameState start, int stateLimit) {
-            var search = new Search(stateLimit);
+        public static SolveResult Solve(GameState start, int stateLimit) => Solve(start, stateLimit, null);
+
+        public static SolveResult Solve(GameState start, int stateLimit, List<SolverStep> solution) {
+            solution?.Clear();
+            var search = new Search(stateLimit, solution);
             if (search.Run(start.Clone())) {
+                solution?.Reverse();
                 return SolveResult.Solvable;
             }
 
@@ -19,13 +34,15 @@ namespace CarMatch.Core {
 
         sealed class Search {
             readonly int _limit;
+            readonly List<SolverStep> _solution;
             readonly HashSet<StateKey> _deadEnds = new HashSet<StateKey>();
             int _visited;
 
             public bool HitLimit { get; private set; }
 
-            public Search(int limit) {
+            public Search(int limit, List<SolverStep> solution) {
                 _limit = limit;
+                _solution = solution;
             }
 
             public bool Run(GameState state) {
@@ -51,6 +68,7 @@ namespace CarMatch.Core {
                     GameState next = state.Clone();
                     move.ApplyTo(next);
                     if (Run(next)) {
+                        _solution?.Add(move.Step);
                         return true;
                     }
 
@@ -93,23 +111,20 @@ namespace CarMatch.Core {
         }
 
         readonly struct Move {
-            readonly bool _fromWaiting;
-            readonly int _a, _b;
+            public readonly SolverStep Step;
             public readonly int Priority;
 
-            public Move(bool fromWaiting, int a, int b, int priority) {
-                _fromWaiting = fromWaiting;
-                _a = a;
-                _b = b;
+            public Move(bool fromWaiting, int x, int y, int priority) {
+                Step = new SolverStep(fromWaiting, x, y);
                 Priority = priority;
             }
 
             public void ApplyTo(GameState state) {
-                if (_fromWaiting) {
-                    state.TapWaiting(_a);
+                if (Step.FromWaiting) {
+                    state.TapWaiting(Step.X);
                 }
                 else {
-                    state.Tap(_a, _b);
+                    state.Tap(Step.X, Step.Y);
                 }
             }
         }
