@@ -38,6 +38,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/Solver.cs` | The solver: can this state still be won, and with which taps |
 | `Core/Difficulty.cs` | The careless and careful simulated players and the D formula |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
+| `Core/LevelAcceptance.cs` | The acceptance steps of section 6 of `03_LEVELS_AND_DIFFICULTY.md`, with readable reasons |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
 | `Core/Palette.cs` | The 10 colour letters and the banned pairs |
 | `Game/GameController.cs` | Loads levels, reads taps, buttons, result panel |

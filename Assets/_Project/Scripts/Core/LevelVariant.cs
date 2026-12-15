@@ -5,6 +5,85 @@ using System.Linq;
 namespace CarMatch.Core {
     // Changes a level when it is replayed (rule 8). Walls and garages never move.
     public static class LevelVariant {
+        public static LevelData PickForReplay(LevelData level, string lastColourSet, Random random) {
+            if (level.variants != null && level.variants.Length > 0) {
+                level = level.WithVariant(random.Next(level.variants.Length));
+            }
+            return Recolour(level, lastColourSet, random);
+        }
+
+        public static VariantData[] MakeVariants(LevelData level, int wanted, AcceptanceSettings settings, Random random,
+            Func<bool> cancelled = null) {
+            var accepted = new List<VariantData>();
+            if (wanted <= 0 || cancelled?.Invoke() == true || level.Validate().Count > 0) {
+                return accepted.ToArray();
+            }
+
+            GarageData[] garages = level.garages ?? Array.Empty<GarageData>();
+            string[] lines = level.rows.Concat(garages.Select(g => g.cars ?? "")).ToArray();
+            var slots = new List<(int line, int index)>();
+            for (int line = 0; line < lines.Length; line++) {
+                if (line >= level.rows.Length / 2 && line < level.rows.Length) {
+                    continue;
+                }
+                for (int i = 0; i < lines[line].Length; i++) {
+                    if (LevelData.IsColour(lines[line][i])) {
+                        slots.Add((line, i));
+                    }
+                }
+            }
+            char[] original = slots.Select(s => lines[s.line][s.index]).ToArray();
+            if (original.Distinct().Count() < 2) {
+                return accepted.ToArray();
+            }
+
+            // Swaps can undo each other or repeat an earlier draw. Neither gives a new replay.
+            var seen = new HashSet<string> { new string(original) };
+            try {
+                double baseline = LevelAcceptance.Measure(level, settings.CarelessGames, settings.Seed, false, cancelled).WinRate;
+                for (long attempt = 0; attempt < 4L * wanted && accepted.Count < wanted; attempt++) {
+                    LevelAcceptance.CheckCancellation(cancelled);
+                    char[] colours = (char[])original.Clone();
+                    int swaps = random.Next(2, 5);
+                    for (int swap = 0; swap < swaps; swap++) {
+                        int a = random.Next(colours.Length);
+                        int[] others = Enumerable.Range(0, colours.Length).Where(i => colours[i] != colours[a]).ToArray();
+                        int b = others[random.Next(others.Length)];
+                        (colours[a], colours[b]) = (colours[b], colours[a]);
+                    }
+                    if (!seen.Add(new string(colours))) {
+                        continue;
+                    }
+
+                    char[][] changed = lines.Select(s => s.ToCharArray()).ToArray();
+                    for (int i = 0; i < slots.Count; i++) {
+                        changed[slots[i].line][slots[i].index] = colours[i];
+                    }
+                    var variant = new VariantData {
+                        rows = changed.Take(level.rows.Length).Select(row => new string(row)).ToArray(),
+                        garageCars = changed.Skip(level.rows.Length).Select(queue => new string(queue)).ToArray(),
+                    };
+                    var source = new LevelData { id = level.id, traySize = level.traySize, garages = garages, variants = new[] { variant } };
+                    LevelData candidate = source.WithVariant(0);
+                    if (candidate.Validate().Count > 0 || Solver.Solve(new GameState(candidate), settings.SolverLimit) != SolveResult.Solvable) {
+                        continue;
+                    }
+                    Measurement careless = LevelAcceptance.Measure(candidate, settings.CarelessGames, settings.Seed, false, cancelled);
+                    if (!LevelAcceptance.Within(careless.WinRate, baseline, 0.05)) {
+                        continue;
+                    }
+                    if (settings.MinCarefulWin > 0 && LevelAcceptance.Measure(candidate, settings.CarefulGames, settings.Seed, true, cancelled).WinRate < settings.MinCarefulWin) {
+                        continue;
+                    }
+                    accepted.Add(variant);
+                }
+            }
+            catch (OperationCanceledException) {
+                // Earlier candidates already passed every check and are safe to keep.
+            }
+            return accepted.ToArray();
+        }
+
         // A colour set is written as its sorted letters, e.g. "ABD", so two sets compare as strings.
         public static string ColourSetOf(LevelData level) => new string(ColoursIn(level).OrderBy(c => c).ToArray());
 

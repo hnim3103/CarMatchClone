@@ -36,7 +36,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** cases M1–M4 pass.
 
 ## V4. Difficulty and generator (afternoon 16 Dec)
-- [ ] Walled-in car check, D formula, careful player, variants.
+- [x] Walled-in car check, D formula, careful player, variants.
 
 **Done when:** cases D1–D6 pass.
 
