@@ -16,6 +16,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V1 garages | Claude | Wrote the Garage class, the L9 tests and finished ReleaseGarages and IsWon at my request; I wrote the PlaceCar check | My PlaceCar called itself instead of storing the car (endless recursion); Claude caught it in review |
 | V1 boosters | Claude | Wrote the waiting row, Undo, + Slot, Magnet, Shuffle and the solver with 21 tests | |
 | V2 uses and progress | Claude | Wrote Progress (uses, rewards, loss row, start over), saving and 11 tests after I settled A–D | |
+| V3 colours | Claude + Codex | Claude wrote the palette and recolouring; Codex added the palette and banned-pair checks and tests M1–M3 from Claude's spec; Claude reviewed it | |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.

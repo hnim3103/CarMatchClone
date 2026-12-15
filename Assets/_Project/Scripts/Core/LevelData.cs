@@ -16,9 +16,9 @@ namespace CarMatch.Core {
         public const char Road = '.';
         public const char Garage = 'G';
 
-        public static bool IsColour(char c) => c >= 'A' && c <= 'Z' && c != Garage;
+        public static bool IsColour(char c) => Palette.Contains(c);
 
-        // Checks from section 1 of 03_LEVELS_AND_DIFFICULTY.md. Banned pairs (V3) and walled-in cars (V4) come later.
+        // Checks from section 1 of 03_LEVELS_AND_DIFFICULTY.md, including banned pairs. Walled-in cars come later (V4).
         public List<string> Validate() {
             var errors = new List<string>();
             if (rows == null || rows.Length == 0) { errors.Add("No rows."); return errors; }
@@ -77,6 +77,11 @@ namespace CarMatch.Core {
 
             if (counts.Count > GameConstants.MaxColoursPerLevel) {
                 errors.Add($"{counts.Count} colours; at most {GameConstants.MaxColoursPerLevel}.");
+            }
+
+            string pair = Palette.FindBannedPair(counts.Keys);
+            if (pair != null) {
+                errors.Add($"Banned colour pair {pair[0]} and {pair[1]} in one level.");
             }
 
             return errors;

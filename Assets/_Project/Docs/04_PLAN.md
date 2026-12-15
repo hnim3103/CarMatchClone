@@ -31,7 +31,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** cases T1–T8 pass.
 
 ## V3. Colours (midday 16 Dec)
-- [ ] Palette of 10, at most 5 per level, banned pairs, new colour set on replay.
+- [x] Palette of 10, at most 5 per level, banned pairs, new colour set on replay. Core only (`Palette.cs`, `LevelVariant.Recolour`); screen colours and M4 wait for a view.
 
 **Done when:** cases M1–M4 pass.
 

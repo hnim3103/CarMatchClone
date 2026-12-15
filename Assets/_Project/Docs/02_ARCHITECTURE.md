@@ -38,6 +38,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/Solver.cs` | The solver and the "careless" simulated player |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
+| `Core/Palette.cs` | The 10 colour letters and the banned pairs |
 | `Game/GameController.cs` | Loads levels, reads taps, buttons, result panel |
 | `Game/BoardView.cs` | Brings the picture in line with `GameState` |
 | `Game/CarView.cs` | Motion of one car: drive, fly, shake, squash, pop |
