@@ -35,7 +35,8 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/Progress.cs` | Booster uses for the whole game, rewards, levels won, loss row |
 | `Game/ProgressStore.cs` | Saves Progress in PlayerPrefs right after each change |
 | `Core/GameState.Boosters.cs` | Undo, + Slot, Magnet, Shuffle (same class as GameState, own file) |
-| `Core/Solver.cs` | The solver and the "careless" simulated player |
+| `Core/Solver.cs` | The solver: can this state still be won, and with which taps |
+| `Core/Difficulty.cs` | The careless and careful simulated players and the D formula |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
 | `Core/Palette.cs` | The 10 colour letters and the banned pairs |

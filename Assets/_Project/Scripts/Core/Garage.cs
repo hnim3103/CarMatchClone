@@ -15,6 +15,7 @@ namespace CarMatch.Core {
         public int Count => _cars.Count;
         // For the solver only; the view must show Count, never these colours (rule 5).
         internal IReadOnlyList<int> Cars => _cars;
+        internal void SetHiddenCar(int slot, int carId) => _cars[slot] = carId;
         public bool IsEmpty => _cars.Count == 0;
 
         public Garage(GarageData data, Func<char, int> newCar) {
