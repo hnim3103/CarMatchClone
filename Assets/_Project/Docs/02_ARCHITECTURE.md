@@ -27,7 +27,9 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | File | Job |
 |---|---|
 | `Core/LevelData.cs` | JSON structure of a level and its data checks |
-| `Core/GameState.cs` | All rules: taps, tray, garages, boosters, win and loss |
+| `Core/GameState.cs` | Runs one game: coordinates Board and Tray, win and loss, events for the view |
+| `Core/Board.cs` | The grid: cells, cars on them, whether a car has a road out |
+| `Core/Tray.cs` | The 7-slot tray: where a car parks, clearing a triple |
 | `Core/Solver.cs` | The solver and the "careless" simulated player |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
@@ -44,6 +46,8 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 **Rules first, picture after.** On a tap, `GameState` changes at once and the car drives afterwards. That is what lets the player tap quickly. The price: the screen can lag behind the rules, so the cell in front of a garage must ignore taps until its car has parked. This lock belongs in Game, not Core, because Core has no notion of time.
 
 **Every car has a fixed id.** Grid, tray and waiting row all hold car ids. After each action, the view compares where each id should be now and moves the car there.
+
+**Events only for moments.** `GameState` raises plain C# events (`CarBlocked`, `CarTaken`, `TripleCleared`, `Won`, `Lost`) for things a position change cannot show: a shake, a pop, the result panel. Positions still come from reading the state. The solver simply does not subscribe, so events cost it nothing.
 
 ## 4. What will be added
 | Part | Layer | Job |

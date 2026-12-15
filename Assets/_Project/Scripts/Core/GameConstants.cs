@@ -1,8 +1,6 @@
-namespace CarMatch.Core
-{
+namespace CarMatch.Core {
     // Values marked [Final] in 01_GAME_RULES.md. Change them only together with the docs.
-    public static class GameConstants
-    {
+    public static class GameConstants {
         public const int TraySize = 7;
         public const int WaitingRowSize = 7;
         public const int MatchCount = 3;

@@ -21,6 +21,7 @@
 | 16 | All project material is in English | The developer works only in English |
 | 17 | Start from a fresh Unity project; `CarMatch_Unity.zip` is not used | It was not available on 16 Dec. Core is written new, directly to the rules, so section 5 of `02_ARCHITECTURE.md` and the V1 "fixes" describe what to build, not what to fix |
 | 18 | Everything of ours lives under `Assets/_Project` (Docs, Scripts, Tests, Resources/Levels); README sits at the repo root | Keeps our files apart from Unity template files |
+| 19 | Core is split into `Board`, `Tray` and `GameState`; `GameState` raises events for one-off moments | Small classes with one job each; the view needs to know *why* a car vanished (pop vs. other), which comparing positions cannot tell |
 
 ## Open: settle before V2
 | Id | Question | Proposal |
