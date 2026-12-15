@@ -25,8 +25,8 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** cases L1–L14 and N1–N12 in `05_TEST_PLAN.md` pass.
 
 ## V2. Booster uses and progress (morning 16 Dec)
-- [ ] Settle questions A, B and C in `06_DECISIONS.md` first.
-- [ ] 3 uses per button for the whole game, rewards, saving, "Start over".
+- [x] Settle questions A, B and C in `06_DECISIONS.md` first.
+- [x] 3 uses per button for the whole game, rewards, saving, "Start over". Rules in `Core/Progress.cs`, saving in `Game/ProgressStore.cs`. The buttons themselves wait for a view.
 
 **Done when:** cases T1–T8 pass.
 
@@ -41,7 +41,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** cases D1–D6 pass.
 
 ## V5. Inspector tool and 5 levels (evening 16 Dec, morning 17 Dec)
-- [ ] Settle question D in `06_DECISIONS.md` first.
+- [x] Settle question D in `06_DECISIONS.md` first.
 - [ ] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`.
 - [ ] Remake the 5 levels from the D table.
 - [ ] Add a temporary level 6 to prove no code change is needed, then delete it.

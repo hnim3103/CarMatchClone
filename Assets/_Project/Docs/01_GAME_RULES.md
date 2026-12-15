@@ -49,9 +49,9 @@ Final details:
 
 ## 7. Booster uses
 - Start: **3 uses of each button for the whole game**, not per level. A used one is gone. [Final]
-- **First** win of a level: +1 use for the button with the fewest left. [Final] Ties go in the order Undo, Shuffle, + Slot, Magnet. [Open A]
-- Losing the same level 3 times in a row **while** every button is at 0: +1 use. [Final] For which button: + Slot is proposed. [Open B]
-- Only a full tray counts as a loss; pressing RETRY does not. [Open C]
+- **First** win of a level: +1 use for the button with the fewest left. [Final] Ties go in the order Undo, Shuffle, + Slot, Magnet. [Final, decision 20]
+- Losing the same level 3 times in a row **while** every button is at 0: +1 use. [Final] For which button: + Slot. [Final, decision 21]
+- Only a full tray counts as a loss; pressing RETRY does not. [Final, decision 22]
 - Uses are saved the moment a button is pressed, so reloading the page does not give them back. [Final]
 - A "Start over" button clears progress and restores 3 uses of each button. [Final]
 

@@ -22,13 +22,11 @@
 | 17 | Start from a fresh Unity project; `CarMatch_Unity.zip` is not used | It was not available on 16 Dec. Core is written new, directly to the rules, so section 5 of `02_ARCHITECTURE.md` and the V1 "fixes" describe what to build, not what to fix |
 | 18 | Everything of ours lives under `Assets/_Project` (Docs, Scripts, Tests, Resources/Levels); README sits at the repo root | Keeps our files apart from Unity template files |
 | 19 | Core is split into `Board`, `Tray` and `GameState`; `GameState` raises events for one-off moments | Small classes with one job each; the view needs to know *why* a car vanished (pop vs. other), which comparing positions cannot tell |
-
-## Open: settle before V2
-| Id | Question | Proposal |
-|---|---|---|
-| A | On a first win, which button gets +1 if several are tied for fewest? | In the order Undo, Shuffle, + Slot, Magnet |
-| B | After 3 losses with nothing left, which button gets +1? | + Slot, because it works whenever the tray holds a car |
-| C | Does pressing RETRY during a game count as a loss? | No, only a full tray counts |
+| 20 | A: on a first win, ties for fewest uses go in the order Undo, Shuffle, + Slot, Magnet | Proposal accepted 16 Dec |
+| 21 | B: the +1 after 3 losses with every button at 0 goes to + Slot | It works whenever the tray holds a car |
+| 22 | C: RETRY is not a loss; only a full tray counts | Proposal accepted 16 Dec |
+| 23 | D: the five levels follow the table in section 5 of `03_LEVELS_AND_DIFFICULTY.md` as written | Proposal accepted 16 Dec |
+| 24 | "3 losses in a row **while** every button is at 0" is read strictly: a loss with any use left breaks the row; a win or a change of level also resets it | The rule's bold "while"; T4 and T6 |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |
@@ -36,11 +34,6 @@
 | E | Magnet: which cars of a group go first? | Grid: cars with a road out, then blocked ones, each in reading order (top-left first). Waiting row: left to right. Garages: file order, nearest the door first |
 | F | + Slot: in what order do the moved cars stand in the waiting row? | Their tray order, left to right, appended after the cars already waiting |
 | G | Shuffle: how hard does it try? | 24 random arrangements, each checked by the solver with a 4,000-state limit. "Unknown" counts as not winnable, so the board stays and no use is spent |
-
-## Open: settle before V5
-| Id | Question | Proposal |
-|---|---|---|
-| D | The five levels and their D values in section 5 of `03_LEVELS_AND_DIFFICULTY.md` | Use the table as it is. Level 1 already has the requested 2 colours |
 
 ## Not verified in the original game
 - What happens on a double tap in front of a garage.
