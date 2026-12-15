@@ -30,6 +30,13 @@
 | B | After 3 losses with nothing left, which button gets +1? | + Slot, because it works whenever the tray holds a car |
 | C | Does pressing RETRY during a game count as a loss? | No, only a full tray counts |
 
+## Open: implemented as proposed in V1, confirm or change
+| Id | Question | Proposal (what the code does now) |
+|---|---|---|
+| E | Magnet: which cars of a group go first? | Grid: cars with a road out, then blocked ones, each in reading order (top-left first). Waiting row: left to right. Garages: file order, nearest the door first |
+| F | + Slot: in what order do the moved cars stand in the waiting row? | Their tray order, left to right, appended after the cars already waiting |
+| G | Shuffle: how hard does it try? | 24 random arrangements, each checked by the solver with a 4,000-state limit. "Unknown" counts as not winnable, so the board stays and no use is spent |
+
 ## Open: settle before V5
 | Id | Question | Proposal |
 |---|---|---|

@@ -31,6 +31,8 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/Board.cs` | The grid: cells, cars on them, whether a car has a road out |
 | `Core/Tray.cs` | The 7-slot tray: where a car parks, clearing a triple |
 | `Core/Garage.cs` | One garage: its door, its front cell, the queue of cars inside |
+| `Core/WaitingRow.cs` | The 7 places filled by + Slot |
+| `Core/GameState.Boosters.cs` | Undo, + Slot, Magnet, Shuffle (same class as GameState, own file) |
 | `Core/Solver.cs` | The solver and the "careless" simulated player |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |

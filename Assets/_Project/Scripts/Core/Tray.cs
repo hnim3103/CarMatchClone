@@ -16,6 +16,35 @@ namespace CarMatch.Core {
             _colourOf = colourOf;
         }
 
+        public Tray Clone() {
+            var copy = new Tray(Size, _colourOf);
+            copy._cars.AddRange(_cars);
+            return copy;
+        }
+
+        public bool Contains(int carId) => _cars.Contains(carId);
+
+        public int CountOf(char colour) {
+            int count = 0;
+            foreach (int id in _cars) {
+                if (_colourOf(id) == colour) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        // Undo: the others close up to the left.
+        public bool Remove(int carId) => _cars.Remove(carId);
+
+        // + Slot: up to `count` cars from the right end, kept in their left-to-right order.
+        public List<int> TakeFromRight(int count) {
+            count = Math.Min(count, _cars.Count);
+            List<int> taken = _cars.GetRange(_cars.Count - count, count);
+            _cars.RemoveRange(_cars.Count - count, count);
+            return taken;
+        }
+
         // Directly right of the last car of its colour, or at the end if that colour is not here.
         // Returns the slot used, so the view knows where to drive the car.
         public int Add(int carId) {

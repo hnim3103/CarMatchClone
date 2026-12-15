@@ -18,9 +18,9 @@ Work in order. Tick a task only when its "Done when" line is true.
 WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Pages does not send compression headers), default canvas 540×960.
 
 ## V1. Rule fixes (morning 16 Dec)
-- [ ] Undo only for cars taken from the grid.
-- [ ] Garage cars can be tapped only after parking; lock input while a booster runs.
-- [ ] Shuffle: prefer putting a car that completes a triple within reach; if no winnable arrangement is found, keep the board and the use.
+- [x] Undo only for cars taken from the grid.
+- [ ] Garage cars can be tapped only after parking; lock input while a booster runs. **Blocked:** timing lives in the Game layer, and no view exists yet (decision 17 removed the old one; no task builds a new one).
+- [x] Shuffle: prefer putting a car that completes a triple within reach; if no winnable arrangement is found, keep the board and the use.
 
 **Done when:** cases L1–L14 and N1–N12 in `05_TEST_PLAN.md` pass.
 
