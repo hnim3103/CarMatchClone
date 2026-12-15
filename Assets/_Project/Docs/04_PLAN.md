@@ -42,9 +42,9 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 
 ## V5. Inspector tool and 5 levels (evening 16 Dec, morning 17 Dec)
 - [x] Settle question D in `06_DECISIONS.md` first.
-- [ ] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`.
+- [x] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`. Menu Car Match > Level Tool; compiled against Unity's DLLs, not yet clicked through in the Editor.
 - [x] Remake the 5 levels from the D table. Made with `Tools/LevelCli` (commands and seeds in its README); careless wins 100 / 88.8 / 71.9 / 42.1 / 16.9 %.
-- [ ] Add a temporary level 6 to prove no code change is needed, then delete it.
+- [ ] Add a temporary level 6 to prove no code change is needed, then delete it. **Blocked:** the game cannot load or play a level until a view and GameController exist.
 
 **Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.
 

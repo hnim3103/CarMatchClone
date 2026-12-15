@@ -48,6 +48,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Game/Art.cs`, `Game/BoxMesh.cs`, `Game/Label.cs` | Shapes, colours, text |
 | `Game/Haptics.cs`, `Assets/_Project/Plugins/WebGL/Vibrate.jslib` | Phone vibration |
 | `Editor/SceneSetup.cs` | Menu item that creates the scene |
+| `Editor/LevelToolWindow*.cs` | Menu Car Match > Level Tool: paint, generate, check, variants, save |
 | `Tools/LevelCli` (repo root) | Checks levels outside Unity |
 
 ## 3. Two design principles
