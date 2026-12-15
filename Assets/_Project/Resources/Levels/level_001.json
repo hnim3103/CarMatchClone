@@ -1,0 +1,17 @@
+{
+  "id": 1,
+  "traySize": 7,
+  "rows": [
+    ".BBB",
+    "J.J.",
+    "JBBB"
+  ],
+  "garages": [],
+  "variants": [],
+  "report": {
+    "carelessWin": 1,
+    "carefulWin": 1,
+    "d": -8.699681,
+    "contentHash": "58213af9961798cc"
+  }
+}

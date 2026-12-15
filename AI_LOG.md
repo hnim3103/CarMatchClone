@@ -20,6 +20,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V4-A difficulty data | Codex | Added permanent-obstacle validation, level variants and hashing, solver move replay, and difficulty data tests | |
 | V4-B difficulty measure | Codex | Wrote the careless and careful players, the D formula and D5 from Claude's spec | Claude's review caught the careful player peeking at the real next garage car (shuffle came after the move) |
 | V4-C acceptance, variants, generator | Codex | Wrote the acceptance steps, variant maker and generator with 18 tests from Claude's spec; Claude reviewed | |
+| V5-A levels | Codex | Added seeded generation and report freshness to LevelCli and measured the five-level progression | |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.

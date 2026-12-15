@@ -1,0 +1,196 @@
+{
+  "id": 4,
+  "traySize": 7,
+  "rows": [
+    "HBK#C#D",
+    "HBK#BDB",
+    "D#.BKH#",
+    "D#HB#B#",
+    ".##HDBK",
+    "DHG..##",
+    "H#KHCCK",
+    "BDBD.GH"
+  ],
+  "garages": [
+    {
+      "x": 2,
+      "y": 5,
+      "dir": "Right",
+      "cars": "BKB"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "dir": "Left",
+      "cars": "KKD"
+    }
+  ],
+  "variants": [
+    {
+      "rows": [
+        "HBK#C#K",
+        "HBK#BDB",
+        "D#.BKH#",
+        "D#HB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "DKB",
+        "BKD"
+      ]
+    },
+    {
+      "rows": [
+        "BBK#D#C",
+        "DDK#BDB",
+        "B#.BKH#",
+        "D#HB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKH",
+        "KKH"
+      ]
+    },
+    {
+      "rows": [
+        "CBK#H#D",
+        "HDK#BDD",
+        "B#.BKH#",
+        "B#HB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKB",
+        "KKD"
+      ]
+    },
+    {
+      "rows": [
+        "HKK#C#D",
+        "BBB#BDB",
+        "D#.HKH#",
+        "D#HB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKB",
+        "KKD"
+      ]
+    },
+    {
+      "rows": [
+        "HBK#C#D",
+        "HHK#BDB",
+        "D#.BKH#",
+        "D#BB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "KKB",
+        "BKD"
+      ]
+    },
+    {
+      "rows": [
+        "HDB#B#D",
+        "HDK#BBC",
+        "K#.BKH#",
+        "D#HB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKB",
+        "KKD"
+      ]
+    },
+    {
+      "rows": [
+        "HBK#C#K",
+        "BBK#BDB",
+        "D#.BDH#",
+        "B#HB#H#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKD",
+        "KKD"
+      ]
+    },
+    {
+      "rows": [
+        "HBK#C#D",
+        "HBB#BDK",
+        "D#.DKH#",
+        "B#HB#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKB",
+        "KKD"
+      ]
+    },
+    {
+      "rows": [
+        "HKK#C#D",
+        "DBK#BHB",
+        "B#.BKH#",
+        "D#HB#D#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKB",
+        "BKD"
+      ]
+    },
+    {
+      "rows": [
+        "HBK#C#B",
+        "HDK#BDB",
+        "D#.BHK#",
+        "D#HD#B#",
+        ".##HDBK",
+        "DHG..##",
+        "H#KHCCK",
+        "BDBD.GH"
+      ],
+      "garageCars": [
+        "BKB",
+        "KKB"
+      ]
+    }
+  ],
+  "report": {
+    "carelessWin": 0.421,
+    "carefulWin": 1,
+    "d": 0.31856164,
+    "contentHash": "78b536d9cd1032c9"
+  }
+}

@@ -43,7 +43,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 ## V5. Inspector tool and 5 levels (evening 16 Dec, morning 17 Dec)
 - [x] Settle question D in `06_DECISIONS.md` first.
 - [ ] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`.
-- [ ] Remake the 5 levels from the D table.
+- [x] Remake the 5 levels from the D table. Made with `Tools/LevelCli` (commands and seeds in its README); careless wins 100 / 88.8 / 71.9 / 42.1 / 16.9 %.
 - [ ] Add a temporary level 6 to prove no code change is needed, then delete it.
 
 **Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.

@@ -1,0 +1,131 @@
+{
+  "id": 2,
+  "traySize": 7,
+  "rows": [
+    ".DDAD",
+    "BDJD#",
+    ".DDBD",
+    "DAJ#A",
+    "D.DBD",
+    "D.JDD"
+  ],
+  "garages": [],
+  "variants": [
+    {
+      "rows": [
+        ".DDAJ",
+        "BDDD#",
+        ".DBDD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".BDDD",
+        "ADJD#",
+        ".DDBD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DDAD",
+        "DDJB#",
+        ".DDDB",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".ADBD",
+        "DDDJ#",
+        ".DDBD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DDDB",
+        "BDAD#",
+        ".DDJD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DDBD",
+        "DDAJ#",
+        ".DDBD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DBDD",
+        "BDJA#",
+        ".DDDD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DDDB",
+        "BDJD#",
+        ".DDAD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DDDB",
+        "BDJD#",
+        ".ADDD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    },
+    {
+      "rows": [
+        ".DDAB",
+        "DDJD#",
+        ".DDBD",
+        "DAJ#A",
+        "D.DBD",
+        "D.JDD"
+      ],
+      "garageCars": []
+    }
+  ],
+  "report": {
+    "carelessWin": 0.8883333,
+    "carefulWin": 1,
+    "d": -2.072525,
+    "contentHash": "f7d3a5c29e763fb3"
+  }
+}
