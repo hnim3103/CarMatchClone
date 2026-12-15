@@ -1,0 +1,23 @@
+# AI log
+
+Keep it to 5–15 lines. Fill in the last column yourself, with what really happened.
+
+| Task | Tool | What the AI did | What I had to fix |
+|---|---|---|---|
+| Choosing a game | Claude | Compared the 3 games, suggested Car Match | |
+| Rules and solver | Claude | Wrote GameState, Solver and the simulated player from the rules I described | |
+| Boosters and garages | Claude | Wrote Undo, Shuffle, + Slot, Magnet and garages | |
+| Unity view | Claude | Wrote drawing, motion and camera code | |
+| Difficulty formula | Claude | Proposed D and tested it on 2,500 random boards | |
+| Docs and plan | Claude | Wrote the docs from my decisions | |
+| Project setup | Claude | Made assembly definitions, folders, .gitignore, fixed doc paths | |
+| V0 setup | Claude | Portrait and WebGL settings, removed template files, wrote the Create Game Scene menu and LevelCli | |
+
+## Notes for the last column
+These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.
+
+- The AI allowed undo for cars from the waiting row. You pointed out that this wastes a use.
+- The AI counted booster uses per level. You changed it to the whole game, like the original.
+- The AI made levels with up to 10 colours. You limited each level to 5.
+- The AI set difficulty targets by estimate. You asked for a formula.
+- The first version had a bug: a double tap in front of a garage took a car the player had not seen yet.

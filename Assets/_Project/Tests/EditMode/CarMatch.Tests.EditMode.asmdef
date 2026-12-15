@@ -1,0 +1,14 @@
+{
+    "name": "CarMatch.Tests.EditMode",
+    "rootNamespace": "CarMatch.Tests",
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "CarMatch.Core"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

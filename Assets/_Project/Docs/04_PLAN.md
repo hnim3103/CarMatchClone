@@ -1,0 +1,83 @@
+# 04. Implementation plan
+
+Work in order. Tick a task only when its "Done when" line is true.
+
+## V0. Setup (evening 15 Dec)
+- [ ] Install Unity 6000.4.7f1 with **Web Build Support** and **Android Build Support**.
+- [ ] Unzip `CarMatch_Unity.zip`, then copy these docs into the project root (overwrite `README.md`; delete the Vietnamese docs and `NHAT_KY_AI.md` if present).
+- [x] Open the project. In Package Manager, install the package for your IDE: **Visual Studio Editor** or **JetBrains Rider Editor**. The project does not include one yet, so code completion will not work until then.
+- [ ] Preferences > External Tools: choose the IDE, press Regenerate project files.
+- [ ] Menu Car Match > Create Game Scene, press Play, set the Game window to 9:16.
+- [ ] Test Runner > EditMode > Run All.
+- [ ] Create a **public** GitHub repo. Check that `Library/`, `Temp/` and `Logs/` are not committed. `.meta` files must be committed.
+- [ ] Make a trial WebGL build, put it online, open it on a phone.
+
+**Done when:** the Console shows no errors, tests pass, and a link plays on a phone.
+**Do not start V1 before V0 passes.** The project has never been opened in real Unity; this is the biggest risk.
+
+WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Pages does not send compression headers), default canvas 540×960.
+
+## V1. Rule fixes (morning 16 Dec)
+- [ ] Undo only for cars taken from the grid.
+- [ ] Garage cars can be tapped only after parking; lock input while a booster runs.
+- [ ] Shuffle: prefer putting a car that completes a triple within reach; if no winnable arrangement is found, keep the board and the use.
+
+**Done when:** cases L1–L14 and N1–N12 in `05_TEST_PLAN.md` pass.
+
+## V2. Booster uses and progress (morning 16 Dec)
+- [ ] Settle questions A, B and C in `06_DECISIONS.md` first.
+- [ ] 3 uses per button for the whole game, rewards, saving, "Start over".
+
+**Done when:** cases T1–T8 pass.
+
+## V3. Colours (midday 16 Dec)
+- [ ] Palette of 10, at most 5 per level, banned pairs, new colour set on replay.
+
+**Done when:** cases M1–M4 pass.
+
+## V4. Difficulty and generator (afternoon 16 Dec)
+- [ ] Walled-in car check, D formula, careful player, variants.
+
+**Done when:** cases D1–D6 pass.
+
+## V5. Inspector tool and 5 levels (evening 16 Dec, morning 17 Dec)
+- [ ] Settle question D in `06_DECISIONS.md` first.
+- [ ] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`.
+- [ ] Remake the 5 levels from the D table.
+- [ ] Add a temporary level 6 to prove no code change is needed, then delete it.
+
+**Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.
+
+## V6. Playtest and feel (17 Dec)
+- [ ] At least 2 people who have never played. Record them in the table in `05_TEST_PLAN.md`.
+- [ ] Tune car speed, squash and match effects. Check on a real phone.
+- [ ] Only with time left: Blender models, and symbols on car roofs for colour-blind players.
+
+**Done when:** real players feel the difficulty rise, and win level 1 without instructions.
+
+## V7. Submission (evening 17 Dec, morning 18 Dec)
+- [ ] README answers all 4 questions; AI log has 5–15 lines; assets are credited.
+- [ ] APK, 1-minute video (the video is optional).
+- [ ] Open the link in a private window on another machine. The repo opens without signing in.
+- [ ] Name it `Code_Builder_FullName`, following the assignment's example `LA-999999_Builder_NguyenVanA`, and submit through the TA's link.
+
+**Done when:** submitted before 12:00 on 18 Dec. That morning is for bug fixes only, no new features.
+
+## If we fall behind
+Cut in this order: Blender → APK → booster rewards → car swaps on replay (keep recolouring) → the shuffle button.
+Never cut: core rules, 5 levels, solver, web link.
+The assignment says 3 smooth levels beat 5 buggy ones.
+
+## Risks
+| Risk | Sign | Response |
+|---|---|---|
+| Does not run in real Unity | Red errors in the Console | Stop everything and fix that first |
+| GitHub Pages cannot load the game | Stuck on the loading bar | Check Decompression Fallback, or use itch.io |
+| Real difficulty differs from the simulation | Playtest order disagrees | Replace the level with the tool |
+| Slow phones stutter on level 5 | Below 30 frames per second | Reduce effects first, then the number of cars |
+| Out of time | V4 not done by the end of 16 Dec | Cut from the list above |
+
+## Interview preparation (22–24 Dec)
+- Practise adding a level with the tool from start to finish.
+- Be able to explain: why Core is separate, how the solver works, why D, why garages are not random during play.
+- Practise one quick change, such as car speed or tray size.
