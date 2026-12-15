@@ -5,7 +5,7 @@ namespace CarMatch.Core {
     public enum CellKind { Road, Wall, Garage }
 
     // The grid only: what stands on each cell and whether a car has a road out (rule 2).
-    // shortcut: garages act as walls; they get their own behaviour in a later V1 step.
+    // A garage cell blocks the road like a wall; its cars live in Garage until they come out.
     public sealed class Board {
         public const int NoCar = -1;
 
@@ -47,6 +47,16 @@ namespace CarMatch.Core {
                 }
                 return true;
             }
+        }
+
+        // Put a car that came out of a garage on (x, y). Only an empty road cell may take it.
+        public void PlaceCar(int x, int y, int carId) {
+            if (KindAt(x, y) != CellKind.Road || CarAt(x, y) != NoCar) {
+                // A caller bug, not a player action: fail loudly instead of losing the car.
+                throw new InvalidOperationException($"Cannot place car {carId} on ({x},{y}).");
+            }
+
+            _car[x, y] = carId;
         }
 
         public int RemoveCar(int x, int y) {

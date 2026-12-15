@@ -13,6 +13,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | Project setup | Claude | Made assembly definitions, folders, .gitignore, fixed doc paths | |
 | V0 setup | Claude | Portrait and WebGL settings, removed template files, wrote the Create Game Scene menu and LevelCli | |
 | V1 first slice | Claude | Wrote LevelData checks, the road search, the Board/Tray/GameState split with events, and the failing tray tests; I wrote the tray rules (insert, triple clear, win) | Claude's `CarTaken?.Invoke(car, Tray.Add(car))` skipped Tray.Add when nothing listened; tests caught it |
+| V1 garages | Claude | Wrote the Garage class, the L9 tests and finished ReleaseGarages and IsWon at my request; I wrote the PlaceCar check | My PlaceCar called itself instead of storing the car (endless recursion); Claude caught it in review |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.

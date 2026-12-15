@@ -30,6 +30,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/GameState.cs` | Runs one game: coordinates Board and Tray, win and loss, events for the view |
 | `Core/Board.cs` | The grid: cells, cars on them, whether a car has a road out |
 | `Core/Tray.cs` | The 7-slot tray: where a car parks, clearing a triple |
+| `Core/Garage.cs` | One garage: its door, its front cell, the queue of cars inside |
 | `Core/Solver.cs` | The solver and the "careless" simulated player |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
@@ -47,7 +48,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 
 **Every car has a fixed id.** Grid, tray and waiting row all hold car ids. After each action, the view compares where each id should be now and moves the car there.
 
-**Events only for moments.** `GameState` raises plain C# events (`CarBlocked`, `CarTaken`, `TripleCleared`, `Won`, `Lost`) for things a position change cannot show: a shake, a pop, the result panel. Positions still come from reading the state. The solver simply does not subscribe, so events cost it nothing.
+**Events only for moments.** `GameState` raises plain C# events (`CarBlocked`, `CarTaken`, `TripleCleared`, `CarLeftGarage`, `Won`, `Lost`) for things a position change cannot show: a shake, a pop, the result panel. Positions still come from reading the state. The solver simply does not subscribe, so events cost it nothing.
 
 ## 4. What will be added
 | Part | Layer | Job |
