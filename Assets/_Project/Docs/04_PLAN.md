@@ -3,14 +3,14 @@
 Work in order. Tick a task only when its "Done when" line is true.
 
 ## V0. Setup (evening 15 Dec)
-- [ ] Install Unity 6000.4.7f1 with **Web Build Support** and **Android Build Support**.
-- [ ] Unzip `CarMatch_Unity.zip`, then copy these docs into the project root (overwrite `README.md`; delete the Vietnamese docs and `NHAT_KY_AI.md` if present).
+- [x] Install Unity 6000.4.7f1 with **Web Build Support** and **Android Build Support**.
+- [x] ~~Unzip `CarMatch_Unity.zip`, then copy these docs into the project root (overwrite `README.md`; delete the Vietnamese docs and `NHAT_KY_AI.md` if present).~~ Not needed: decision 17.
 - [x] Open the project. In Package Manager, install the package for your IDE: **Visual Studio Editor** or **JetBrains Rider Editor**. The project does not include one yet, so code completion will not work until then.
-- [ ] Preferences > External Tools: choose the IDE, press Regenerate project files.
-- [ ] Menu Car Match > Create Game Scene, press Play, set the Game window to 9:16.
-- [ ] Test Runner > EditMode > Run All.
-- [ ] Create a **public** GitHub repo. Check that `Library/`, `Temp/` and `Logs/` are not committed. `.meta` files must be committed.
-- [ ] Make a trial WebGL build, put it online, open it on a phone.
+- [x] Preferences > External Tools: choose the IDE, press Regenerate project files.
+- [x] Menu Car Match > Create Game Scene, press Play, set the Game window to 9:16.
+- [x] Test Runner > EditMode > Run All.
+- [x] Create a **public** GitHub repo. Check that `Library/`, `Temp/` and `Logs/` are not committed. `.meta` files must be committed.
+- [ ] Make a trial WebGL build, put it online, open it on a phone. **Deferred (16 Dec): do it before V7; V1 may start without it.**
 
 **Done when:** the Console shows no errors, tests pass, and a link plays on a phone.
 **Do not start V1 before V0 passes.** The project has never been opened in real Unity; this is the biggest risk.
