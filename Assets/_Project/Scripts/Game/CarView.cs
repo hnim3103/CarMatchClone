@@ -7,6 +7,9 @@ namespace CarMatch.Game {
         const float PopTime = 0.12f;
         const float ShakeTime = 0.16f;
         static readonly Vector3 Size = new Vector3(0.78f, 0.8f, 0.26f);
+        // Rests the car on the cell surface (local z 0.21), then lowers it so the tilted silhouette
+        // (top plus front face) is centred on the cell instead of riding high.
+        static readonly Vector3 Seat = new Vector3(0, -Size.z * 0.5f * Mathf.Tan(Layout.TiltDegrees * Mathf.Deg2Rad), 0.21f - Size.z * 0.5f);
 
         Action<int> _arrived;
         int _id;
@@ -25,6 +28,7 @@ namespace CarMatch.Game {
         }
 
         internal void Place(Vector3 target, bool visible) {
+            target += Seat;
             _target = target;
             transform.localPosition = target;
             _driveLeft = _driveWait = _shakeLeft = _popLeft = _popWait = 0;
@@ -35,6 +39,7 @@ namespace CarMatch.Game {
 
         // `wait` holds the car still first, e.g. while a triple elsewhere in the tray finishes.
         internal void Drive(Vector3 target, float wait = 0) {
+            target += Seat;
             if (gameObject.activeSelf && target == _target) {
                 return;
             }

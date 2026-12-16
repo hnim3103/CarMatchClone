@@ -104,7 +104,7 @@ namespace CarMatch.Game {
             MeshRenderer last = null;
             for (int i = 0; i < size; i++) {
                 Vector3 point = Layout.Slot(size, i, y) + Vector3.forward * 0.3f;
-                GameObject box = Box("Slot", point, new Vector3(0.94f, 0.94f, 0.12f), colour);
+                GameObject box = Box("Slot", point, new Vector3(0.96f, 0.96f, 0.12f), colour);
                 last = box.GetComponent<MeshRenderer>();
             }
             return last;
