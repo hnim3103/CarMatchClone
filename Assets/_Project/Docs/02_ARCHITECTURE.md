@@ -45,7 +45,8 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Assets/_Project/Scenes/Menu.unity` | Generated startup scene with the title and Play button |
 | `Game/GameController.cs` | Loads levels, reads taps, buttons, result panel |
 | `Game/BoardView.cs` | Brings the picture in line with `GameState` |
-| `Game/CarView.cs` | Motion of one car: drive, fly, shake, squash, pop |
+| `Resources/Visuals/Car.fbx`, `Resources/Visuals/CarFaces.png` | Toy car model and five-frame headlight expression atlas |
+| `Game/CarView.cs` | Draws and animates one car and its expression |
 | `Game/Layout.cs` | Where everything stands, and the camera |
 | `Game/Art.cs` | Display colours per palette letter, URP-safe materials |
 | `Game/Hud.cs` | Buttons with uses, level label, result panel, Start over (IMGUI) |
