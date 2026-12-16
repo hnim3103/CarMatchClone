@@ -23,6 +23,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V5-A levels | Codex | Added seeded generation and report freshness to LevelCli and measured the five-level progression | |
 | V5-B level tool | Codex | Built the Editor window for painting, generating, checking and saving levels and replay variants | |
 | V5.5 playable view | Codex | Implemented the board, car motion, HUD and WebGL haptics against GameController | |
+| V5.5 view fixes | Claude | Fixed what the user found in Play: hid waiting-row slots, tilted the camera, centred cars (measured from a screenshot), reworked the triple animation | The user saw a third car "go to the end": the pair vanished before it landed. The user then described the push, merge, pop order |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.

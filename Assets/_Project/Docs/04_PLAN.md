@@ -19,7 +19,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 
 ## V1. Rule fixes (morning 16 Dec)
 - [x] Undo only for cars taken from the grid.
-- [ ] Garage cars can be tapped only after parking; lock input while a booster runs. **Blocked:** timing lives in the Game layer, and no view exists yet (decision 17 removed the old one; no task builds a new one).
+- [x] Garage cars can be tapped only after parking; lock input while a booster runs. Done in V5.5 (`GameController`).
 - [x] Shuffle: prefer putting a car that completes a triple within reach; if no winnable arrangement is found, keep the board and the use.
 
 **Done when:** cases L1–L14 and N1–N12 in `05_TEST_PLAN.md` pass.
@@ -44,15 +44,15 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 - [x] Settle question D in `06_DECISIONS.md` first.
 - [x] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`. Menu Car Match > Level Tool; compiled against Unity's DLLs, not yet clicked through in the Editor.
 - [x] Remake the 5 levels from the D table. Made with `Tools/LevelCli` (commands and seeds in its README); careless wins 100 / 88.8 / 71.9 / 42.1 / 16.9 %.
-- [ ] Add a temporary level 6 to prove no code change is needed, then delete it. **Blocked:** the game cannot load or play a level until a view and GameController exist.
+- [ ] Add a temporary level 6 to prove no code change is needed, then delete it. Unblocked by V5.5.
 
 **Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.
 
 ## V5.5. Playable view (added 16 Dec, decision 25)
-- [ ] `GameController`: loads valid levels from `Resources/Levels` (skips invalid ones), first play with the file's colours, replays via `LevelVariant.PickForReplay`; taps to `Tap` / `TapWaiting`; boosters spend a use only when they ran; win/loss recorded and saved.
-- [ ] Plain view: cars, walls, garages with counts, tray (last slot blinks at 6/7), waiting row, 4 buttons with uses (dimmed when unusable), result panel with Retry / Next, Start over.
-- [ ] Garage car cannot be tapped until parked; input locked about 0.5 s while a booster runs (the blocked V1 item).
-- [ ] `SceneSetup` adds the controller; Play works at 9:16.
+- [x] `GameController`: loads valid levels from `Resources/Levels` (skips invalid ones), first play with the file's colours, replays via `LevelVariant.PickForReplay`; taps to `Tap` / `TapWaiting`; boosters spend a use only when they ran; win/loss recorded and saved.
+- [x] Plain view: cars, walls, garages with counts, tray (last slot blinks at 6/7), waiting row, 4 buttons with uses (dimmed when unusable), result panel with Retry / Next, Start over.
+- [x] Garage car cannot be tapped until parked; input locked about 0.5 s while a booster runs (the blocked V1 item).
+- [x] `SceneSetup` adds the controller; Play works at 9:16. Tested by the user in the Device Simulator on 16 Dec, after fixes from their playtest: no drawn waiting-row slots, camera tilted 30° (decision 26), cars centred in cells, triples push, merge, then pop.
 
 **Done when:** levels 1–5 can be played in the Editor, won and lost, with all 4 boosters.
 
