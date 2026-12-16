@@ -15,6 +15,7 @@ namespace CarMatch.Game {
         CarView[] _cars;
         Vector3[] _trayTargets;
         MeshRenderer _lastSlot;
+        float _holdUntil;
 
         public void Show(GameState state) {
             ClearLevel();
@@ -118,10 +119,17 @@ namespace CarMatch.Game {
         }
 
         void OnTriple(IReadOnlyList<int> ids) {
+            // The partners already in the tray wait for the newcomer, so all three pop together where it lands;
+            // the rest of the tray closes the gap only after that.
+            float landing = 0;
             foreach (int id in ids) {
                 _cars[id].Drive(_trayTargets[id]);
-                _cars[id].Pop();
+                landing = Mathf.Max(landing, _cars[id].DriveLeft);
             }
+            foreach (int id in ids) {
+                _cars[id].Pop(landing - _cars[id].DriveLeft);
+            }
+            _holdUntil = Time.time + landing;
         }
 
         public void Sync() => Refresh(false);
@@ -161,7 +169,7 @@ namespace CarMatch.Game {
                 _cars[id].Place(point, true);
             }
             else {
-                _cars[id].Drive(point);
+                _cars[id].Drive(point, Mathf.Max(0, _holdUntil - Time.time));
             }
         }
 
