@@ -110,16 +110,21 @@ namespace CarMatch.Game {
                 _pendingWin = null;
             }
 
-            if (_state == null || _state.IsLost || _state.IsWon || Time.time < _lockedUntil) {
-                return;
-            }
-
             Pointer pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) {
                 return;
             }
 
+            // HUD first: its Retry/Next panel must work after a win or loss too.
             Vector2 screen = pointer.position.ReadValue();
+            if (_hud.Press(screen)) {
+                return;
+            }
+
+            if (_state == null || _state.IsLost || _state.IsWon || Time.time < _lockedUntil) {
+                return;
+            }
+
             if (_hud.Contains(screen)) {
                 return; // the button handles it
             }
