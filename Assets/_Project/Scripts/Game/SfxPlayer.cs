@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CarMatch.Game {
     public enum Sfx { TapGo, Park, Blocked, Merge, TrayWarn, GarageOut, Undo, Shuffle, AddSlot, Magnet, Nope, Button, Win, Lose }
 
-    // Plays the one-shots in Resources/Audio/Sfx, named <id>_<take>.mp3 (08_SFX_PLAN.md).
+    // Plays the one-shots in Resources/Audio/Sfx, named <id>_<take>.ogg (08_SFX_PLAN.md).
     // A fixed pool of voices: fast taps reuse the oldest one instead of piling up sources.
     public sealed class SfxPlayer : MonoBehaviour {
         const string MuteKey = "carmatch.sound.v1";

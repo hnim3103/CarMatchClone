@@ -64,8 +64,8 @@ Music is out of scope. A quiet looping background track can be added after V7 if
 **WebGL:** browsers block audio until the first user tap. The menu's Play button is that tap, so no extra unlock screen is needed. Check that the first `tap_go` is heard in the hosted build.
 
 **As built (16 Dec):** simpler than the table above, and the same behaviour:
-- No `.mixer` asset and no ScriptableObject bank. `SfxPlayer` loads every clip in `Resources/Audio/Sfx` and groups them by file name (`<id>_<take>.mp3`), so adding a take needs no code. Volumes are a small table in `SfxPlayer`, and mute sets `AudioListener.volume`.
-- The clips are the ElevenLabs MP3s, made at the right length (`duration_seconds`), so no trimming was needed. They are not loudness-normalised yet (no ffmpeg on this machine); the per-sound volume table balances them instead.
+- No `.mixer` asset and no ScriptableObject bank. `SfxPlayer` loads every clip in `Resources/Audio/Sfx` and groups them by file name (`<id>_<take>`), so adding a take needs no code. Volumes are a small table in `SfxPlayer`, and mute sets `AudioListener.volume`.
+- The ElevenLabs takes were judged too poor in Play and the free plan was then closed, so the clips are now **Kenney CC0** sounds (Interface Sounds, Impact Sounds, Digital Audio), renamed to `<id>_<take>.ogg`. The list is in `Resources/Audio/Sfx/SOURCES.md`; the prompts above are kept only as a record. The per-sound volume table balances them.
 - The merge sound plays when the three cars pop (`BoardView.TriplePopped`), not when the triple is detected.
 
 ## 5. Done when

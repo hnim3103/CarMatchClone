@@ -33,7 +33,7 @@
 | 28 | Car faces: headlight-eyes and a small grille-mouth on the tray-facing front; nothing on the windshield | Visible through the 30° tilt (decision 26) and clearly our own design, not Pixar's windshield eyes |
 | 29 | URP Simple Lit, one warm key light plus ambient, no outline | Cheapest to make and to run on WebGL; toon only if a phone comparison shows it reads better |
 | 30 | Game HUD stays IMGUI (restyled); the new menu uses uGUI + TMP | Moving the HUD now risks the deadline; the menu is new, so it can start on uGUI |
-| 31 | Sound plan `08_SFX_PLAN.md` accepted; the core sounds (tap, park, blocked, merge, win, lose, button) sit above the visual cut line in V6, booster and garage sounds below it | Sound gives more feel per hour than art. All 14 were generated at once (ElevenLabs free plan, about 100 credits), so both groups shipped together |
+| 31 | Sound plan `08_SFX_PLAN.md` accepted; the core sounds (tap, park, blocked, merge, win, lose, button) sit above the visual cut line in V6, booster and garage sounds below it | Sound gives more feel per hour than art. All 14 shipped together. The ElevenLabs takes sounded poor in Play, so they were swapped for Kenney CC0 clips (user's choice, 16 Dec) |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |

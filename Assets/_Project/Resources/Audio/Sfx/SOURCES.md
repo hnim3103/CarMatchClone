@@ -1,24 +1,25 @@
 # Sound sources
 
-All sounds were generated on 16 Dec 2026 with **ElevenLabs Sound Effects v3** (`eleven_text_to_sound_v3`), free plan, prompt influence 0.6. They are our own generations; nothing comes from the original game. The free plan requires crediting ElevenLabs (see the README). The prompts are in `Assets/_Project/Docs/08_SFX_PLAN.md` §2.
+All sounds are from **Kenney** (www.kenney.nl), licence **CC0 1.0** (public domain), downloaded on 16 Dec 2026. Nothing comes from the original game. Credit is not required but is given in the README. Files were only renamed to the `<id>_<take>.ogg` scheme `SfxPlayer` expects.
 
-| File | Length | ElevenLabs generation id |
+| File | Kenney pack | Original file |
 |---|---|---|
-| tap_go_1.mp3 | 0.6 s | sFWOb6lXZF46LgRlk5ET |
-| tap_go_2.mp3 | 0.6 s | 8FuwZOy0Suql29RhVcmi |
-| tap_go_3.mp3 | 0.6 s | BDVoSUGzF3tXBGPZswSp |
-| park_1.mp3 | 0.48 s | hmIEt49xt1aBcCELMy66 |
-| park_2.mp3 | 0.48 s | eu7VcnTIUqkAOwpeIS4m |
-| park_3.mp3 | 0.48 s | mIzzJbhZaDYdX1w9TgI1 |
-| blocked_1.mp3 | 0.48 s | WQN1oPYlZhVarrso5mej |
-| merge_1.mp3 | 0.8 s | XHYuCik2I66K1PawQvqq |
-| tray_warn_1.mp3 | 0.48 s | QGSAokTb1TTyyFMVx8su |
-| garage_out_1.mp3 | 0.48 s | SCmUstRK5fYbopQoSRcg |
-| undo_1.mp3 | 0.6 s | R1I7k29Armwxp7FkvLgr |
-| shuffle_1.mp3 | 0.68 s | zH0XpVTDxxqErE38pIzo |
-| add_slot_1.mp3 | 0.48 s | mFQk8cnYPZWpKIwrCdBQ |
-| magnet_1.mp3 | 0.68 s | QS6bUsf7aEyYbYB6jzU0 |
-| nope_1.mp3 | 0.48 s | BDuK9aRdNO1gkPrIvrSH |
-| button_1.mp3 | 0.48 s | t6XhztbjMi6IKayyx21Z |
-| win_1.mp3 | 2.0 s | wf1iAJHelvWm7vySM1la |
-| lose_1.mp3 | 1.6 s | r5MwyiBPK4NoDNOTByvF |
+| tap_go_1.ogg | Interface Sounds | pluck_001.ogg |
+| tap_go_2.ogg | Interface Sounds | pluck_002.ogg |
+| tap_go_3.ogg | Interface Sounds | select_002.ogg |
+| park_1.ogg | Interface Sounds | drop_001.ogg |
+| park_2.ogg | Interface Sounds | drop_002.ogg |
+| park_3.ogg | Interface Sounds | drop_003.ogg |
+| blocked_1.ogg | Impact Sounds | impactGeneric_light_000.ogg |
+| blocked_2.ogg | Impact Sounds | impactGeneric_light_001.ogg |
+| merge_1.ogg | Interface Sounds | confirmation_001.ogg |
+| tray_warn_1.ogg | Interface Sounds | question_002.ogg |
+| garage_out_1.ogg | Interface Sounds | open_001.ogg |
+| undo_1.ogg | Interface Sounds | back_001.ogg |
+| shuffle_1.ogg | Interface Sounds | scroll_002.ogg |
+| add_slot_1.ogg | Interface Sounds | maximize_001.ogg |
+| magnet_1.ogg | Digital Audio | phaserUp1.ogg |
+| nope_1.ogg | Interface Sounds | error_001.ogg |
+| button_1.ogg | Interface Sounds | click_001.ogg |
+| win_1.ogg | Digital Audio | powerUp4.ogg |
+| lose_1.ogg | Digital Audio | lowDown.ogg |
