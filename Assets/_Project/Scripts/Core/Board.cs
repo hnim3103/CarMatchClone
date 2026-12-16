@@ -147,19 +147,25 @@ namespace CarMatch.Core {
         }
 
         // A car leaves if a chain of empty road cells (4 directions) joins it to the bottom row.
-        public bool CanLeave(int x, int y) {
+        public bool CanLeave(int x, int y) => TryFindExit(x, y, null);
+
+        // Same search as CanLeave, but also fills `path` (when given) with the shortest road from the car's
+        // cell to a bottom-row cell, both ends included, so the view can drive the car along it.
+        public bool TryFindExit(int x, int y, List<(int x, int y)> path) {
+            path?.Clear();
             if (y == Rows - 1) {
+                path?.Add((x, y));
                 return true;
             }
 
-            bool[,] seen = new bool[Columns, Rows];
+            var from = new (int x, int y)?[Columns, Rows];
+            from[x, y] = (x, y);
             var queue = new Queue<(int x, int y)>();
             queue.Enqueue((x, y));
-            seen[x, y] = true;
             while (queue.Count > 0) {
                 (int cx, int cy) = queue.Dequeue();
                 foreach ((int nx, int ny) in new[] { (cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1) }) {
-                    if (!InBounds(nx, ny) || seen[nx, ny]) {
+                    if (!InBounds(nx, ny) || from[nx, ny] != null) {
                         continue;
                     }
 
@@ -167,11 +173,18 @@ namespace CarMatch.Core {
                         continue;
                     }
 
+                    from[nx, ny] = (cx, cy);
                     if (ny == Rows - 1) {
+                        if (path != null) {
+                            for ((int x, int y) cell = (nx, ny); cell != (x, y); cell = from[cell.x, cell.y].Value) {
+                                path.Add(cell);
+                            }
+                            path.Add((x, y));
+                            path.Reverse();
+                        }
                         return true;
                     }
 
-                    seen[nx, ny] = true;
                     queue.Enqueue((nx, ny));
                 }
             }
