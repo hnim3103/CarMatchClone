@@ -28,6 +28,9 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V5.5 road and result fixes | Claude | Cars follow Core's shortest road to the exit (new `CarLeftGrid` event, 2 tests); result panel waits for `BoardView.IsBusy` | The user saw cars slide straight through the grid and the result panel cover the last merge, and asked for a rule so future animations cannot repeat it |
 | V6 sound effects | Claude | Wrote the sound plan, generated 18 takes with ElevenLabs (prompts in `08_SFX_PLAN.md`), wrote `SfxPlayer` and the mute button | The user asked for ElevenLabs sounds; the free plan's per-minute limit stopped 3 of them, which were retried one at a time |
 | V5.6 menu | Codex | Extended the scene generator with a gradient title menu and a Play button that opens Game | |
+| V6 car model | Codex | Scripted an original toy car, five headlight expressions and Blender previews for visual approval | |
+| V6 car integration | Codex | Enlarged the phone-size face and connected the car model and five expressions to board events | |
+| V6 car movement | Codex | Used Core road availability for eyes and animated turns, lane driving and parking in the view | |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.

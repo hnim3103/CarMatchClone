@@ -204,6 +204,7 @@ namespace CarMatch.Game {
         }
 
         void OnLost() {
+            _view.ShowLoss();
             Booster? gift = _progress.RecordLoss();
             ProgressStore.Save(_progress);
             (_pendingWin, _pendingReward) = (false, gift);
