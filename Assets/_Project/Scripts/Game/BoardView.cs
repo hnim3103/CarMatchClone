@@ -27,7 +27,7 @@ namespace CarMatch.Game {
 
             BuildBoard();
             _lastSlot = BuildSlots(state.Tray.Size, Layout.TrayY, Art.Tray);
-            BuildSlots(state.WaitingRow.Size, Layout.WaitingY, Art.Waiting);
+            // The waiting row has no drawn slots: cars just park under the tray.
             _cars = new CarView[state.CarTotal];
             _trayTargets = new Vector3[state.CarTotal];
             for (int id = 0; id < _cars.Length; id++) {
