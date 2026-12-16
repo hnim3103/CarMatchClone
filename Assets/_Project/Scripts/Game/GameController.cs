@@ -77,7 +77,13 @@ namespace CarMatch.Game {
             _levels.Sort((a, b) => a.id.CompareTo(b.id));
         }
 
-        void StartLevel(int index) {
+        internal GameState State => _state;
+        internal BoardView View => _view;
+        internal int LevelCount => _levels.Count;
+        internal int LevelId => _levels[_levelIndex].id;
+        internal bool IsParking(int id) => _parking.Contains(id);
+
+        internal void StartLevel(int index) {
             _levelIndex = index;
             LevelData file = _levels[index];
             // Rule 8: the first play uses the file's colours; every replay gets a checked variant and a new colour set.

@@ -81,3 +81,7 @@ Give no instructions. Only watch and take notes.
 | | 5 | | | | |
 
 Compare the **order** of difficulty between levels. 2–3 players are too few to compute D for real people.
+
+## Merge stress simulation
+
+Open the Game view and keep it visible. In Test Runner > PlayMode, run `MergeStressTests`. The test taps through every level at intervals of 1, 3, and 6 frames. Read `Temp/MergeSim/report.txt` for violations and per-run outcomes, and open the PNGs in the same folder to inspect merges and first violations. Each run replaces the previous evidence.

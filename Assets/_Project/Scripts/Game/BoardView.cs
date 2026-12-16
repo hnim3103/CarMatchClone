@@ -22,6 +22,13 @@ namespace CarMatch.Game {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         bool _warningLit;
         int _merging;
+        readonly HashSet<int> _mergingIds = new HashSet<int>();
+
+        internal IReadOnlyList<CarView> Cars => _cars;
+        internal IReadOnlyCollection<int> MergingIds => _mergingIds;
+        internal Vector3 TraySlotWorld(int index) => _root.TransformPoint(Layout.Slot(_state.Tray.Size, index, Layout.TrayY));
+        internal Vector3 CellWorld(int x, int y) => _root.TransformPoint(Layout.Cell(_state.Board, x, y));
+
         readonly HashSet<int> _waiting = new HashSet<int>();
         int _roadCar = Board.NoCar;
         readonly List<Vector3> _road = new List<Vector3>();
@@ -81,6 +88,7 @@ namespace CarMatch.Game {
         void ClearLevel() {
             StopAllCoroutines();
             _merging = 0;
+            _mergingIds.Clear();
             if (_state != null) {
                 _state.CarLeftGrid -= OnCarLeftGrid;
                 _state.CarTaken -= OnCarTaken;
@@ -206,6 +214,7 @@ namespace CarMatch.Game {
         // Newcomer lands, the three slide into the middle one and pop, and only then does the tray close the gap.
         IEnumerator Merge(List<int> ids) {
             _merging++;
+            _mergingIds.UnionWith(ids);
 
             foreach (int id in ids) {
                 _cars[id].SetFace(Face.Excited);
@@ -224,6 +233,7 @@ namespace CarMatch.Game {
             }
             yield return new WaitForSeconds(CarView.PopTime);
 
+            _mergingIds.ExceptWith(ids);
             _merging--;
             if (_merging == 0) {
                 PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, false);

@@ -32,6 +32,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V6 car integration | Codex | Enlarged the phone-size face and connected the car model and five expressions to board events | |
 | V6 car movement | Codex | Used Core road availability for eyes and animated turns, lane driving and parking in the view | |
 | V6 board art | Codex | Styled roads, walls, garage exits and counts, and tray pads under a warm runtime key light | |
+| V6 merge stress simulation | Codex | Added a PlayMode mouse simulation that records frame-level visual violations and PNG evidence across all levels. | |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.
