@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace CarMatch.EditorTools {
@@ -15,7 +16,7 @@ namespace CarMatch.EditorTools {
 
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            // shortcut: camera and light only; add the GameController object here once Game/GameController.cs exists.
+            new GameObject("Game").AddComponent<CarMatch.Game.GameController>();
             EditorSceneManager.SaveScene(scene, ScenePath);
 
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

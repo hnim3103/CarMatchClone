@@ -48,6 +48,14 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 
 **Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.
 
+## V5.5. Playable view (added 16 Dec, decision 25)
+- [ ] `GameController`: loads valid levels from `Resources/Levels` (skips invalid ones), first play with the file's colours, replays via `LevelVariant.PickForReplay`; taps to `Tap` / `TapWaiting`; boosters spend a use only when they ran; win/loss recorded and saved.
+- [ ] Plain view: cars, walls, garages with counts, tray (last slot blinks at 6/7), waiting row, 4 buttons with uses (dimmed when unusable), result panel with Retry / Next, Start over.
+- [ ] Garage car cannot be tapped until parked; input locked about 0.5 s while a booster runs (the blocked V1 item).
+- [ ] `SceneSetup` adds the controller; Play works at 9:16.
+
+**Done when:** levels 1–5 can be played in the Editor, won and lost, with all 4 boosters.
+
 ## V6. Playtest and feel (17 Dec)
 - [ ] At least 2 people who have never played. Record them in the table in `05_TEST_PLAN.md`.
 - [ ] Tune car speed, squash and match effects. Check on a real phone.

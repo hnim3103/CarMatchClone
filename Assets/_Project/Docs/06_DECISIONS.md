@@ -27,6 +27,7 @@
 | 22 | C: RETRY is not a loss; only a full tray counts | Proposal accepted 16 Dec |
 | 23 | D: the five levels follow the table in section 5 of `03_LEVELS_AND_DIFFICULTY.md` as written | Proposal accepted 16 Dec |
 | 24 | "3 losses in a row **while** every button is at 0" is read strictly: a loss with any use left breaks the row; a win or a change of level also resets it | The rule's bold "while"; T4 and T6 |
+| 25 | Add V5.5 "playable view" to the plan | No task built the view once the zip was dropped (decision 17); V6 and V7 need a playable game |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |
