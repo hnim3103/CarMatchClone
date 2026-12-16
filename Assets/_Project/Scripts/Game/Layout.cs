@@ -9,6 +9,12 @@ namespace CarMatch.Game {
         public const float ReferenceHeight = 960f;
         const float GridCenterY = 1.75f;
         const float UnitsToPixels = 60f;
+        // Camera drops toward the player and looks up the board, so car fronts (which face the tray) show.
+        const float TiltDegrees = 30f;
+        const float CameraDistance = 20f;
+
+        // The level lies flat in this frame; the camera, not the level, carries the tilt.
+        public static readonly Quaternion LevelRotation = Quaternion.Euler(0, 180, 0);
 
         public static float Scale => Mathf.Min(Screen.width / ReferenceWidth, Screen.height / ReferenceHeight);
         public static Vector2 Margin => (new Vector2(Screen.width, Screen.height)
@@ -17,7 +23,9 @@ namespace CarMatch.Game {
         public static void Fit(Camera camera) {
             camera.orthographic = true;
             camera.orthographicSize = Screen.height / (2f * Scale * UnitsToPixels);
-            camera.transform.SetPositionAndRotation(new Vector3(0, 0, 10), Quaternion.Euler(0, 180, 0));
+            float tilt = TiltDegrees * Mathf.Deg2Rad;
+            camera.transform.position = new Vector3(0, -Mathf.Sin(tilt), Mathf.Cos(tilt)) * CameraDistance;
+            camera.transform.LookAt(Vector3.zero, Vector3.up);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(33, 39, 48, 255);
         }
