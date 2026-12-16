@@ -18,7 +18,7 @@ A lower layer knows nothing about the layers above it. `CarMatch.Core.asmdef` se
 | Assembly | Folder | Notes |
 |---|---|---|
 | `CarMatch.Core` | `Scripts/Core` | `noEngineReferences` |
-| `CarMatch.Game` | `Scripts/Game` | References Core and the Input System |
+| `CarMatch.Game` | `Scripts/Game` | References Core, the Input System and uGUI |
 | `CarMatch.EditorTools` | `Scripts/Editor` | Editor only |
 | `CarMatch.Tests.EditMode` | `Assets/_Project/Tests/EditMode` | NUnit, references Core |
 
@@ -41,6 +41,8 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/LevelAcceptance.cs` | The acceptance steps of section 6 of `03_LEVELS_AND_DIFFICULTY.md`, with readable reasons |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
 | `Core/Palette.cs` | The 10 colour letters and the banned pairs |
+| `Game/MenuController.cs` | Opens Game when the player presses PLAY |
+| `Assets/_Project/Scenes/Menu.unity` | Generated startup scene with the title and Play button |
 | `Game/GameController.cs` | Loads levels, reads taps, buttons, result panel |
 | `Game/BoardView.cs` | Brings the picture in line with `GameState` |
 | `Game/CarView.cs` | Motion of one car: drive, fly, shake, squash, pop |
@@ -48,7 +50,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Game/Art.cs` | Display colours per palette letter, URP-safe materials |
 | `Game/Hud.cs` | Buttons with uses, level label, result panel, Start over (IMGUI) |
 | `Game/Haptics.cs`, `Assets/_Project/Plugins/WebGL/Vibrate.jslib` | Phone vibration |
-| `Editor/SceneSetup.cs` | Menu item that creates the scene |
+| `Editor/SceneSetup.cs` | Creates Menu and Game and sets their build order |
 | `Editor/LevelToolWindow*.cs` | Menu Car Match > Level Tool: paint, generate, check, variants, save |
 | `Tools/LevelCli` (repo root) | Checks levels outside Unity |
 

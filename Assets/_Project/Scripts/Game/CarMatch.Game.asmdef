@@ -1,7 +1,7 @@
 {
     "name": "CarMatch.Game",
     "rootNamespace": "CarMatch.Game",
-    "references": ["CarMatch.Core", "Unity.InputSystem"],
+    "references": ["CarMatch.Core", "Unity.InputSystem", "UnityEngine.UI"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
