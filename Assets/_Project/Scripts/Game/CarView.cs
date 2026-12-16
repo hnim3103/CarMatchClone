@@ -30,9 +30,6 @@ namespace CarMatch.Game {
         Vector3 _restPosition;
         Quaternion _heading;
         bool _laneDrive;
-        // Asked to wait in the lane above its slot (a merge is still on screen), and whether it is waiting now.
-        bool _holdAtLane;
-        bool _holding;
         float _movingTime;
         float _settleLeft;
         Action<int> _arrived;
@@ -170,7 +167,7 @@ namespace CarMatch.Game {
             _target = _destination = target;
             transform.localPosition = target;
             _route.Clear();
-            _laneDrive = _holdAtLane = _holding = false;
+            _laneDrive = false;
             _driveLeft = _shakeLeft = _popLeft = _settleLeft = _blinkLeft = 0;
             ResetVisual();
             _parkedFaceVisible = true;
@@ -238,15 +235,6 @@ namespace CarMatch.Game {
             NextRoadLeg();
         }
 
-        // The car turns only in the lane: released, it drives over to its current slot and then straight down.
-        internal void HoldAtLane(bool hold) {
-            _holdAtLane = hold;
-            if (!hold && _holding) {
-                _holding = false;
-                NextRoadLeg();
-            }
-        }
-
         void QueueLaneEntrance(Vector3 point) {
             _route.Enqueue(new Vector3(point.x, Layout.LaneY, 0));
         }
@@ -262,10 +250,6 @@ namespace CarMatch.Game {
                     next = new Vector3(_destination.x, Layout.LaneY, 0);
                 }
                 else {
-                    if (_holdAtLane) {
-                        _holding = true;
-                        return false;
-                    }
                     next = _destination;
                     if (at == next) {
                         return false;
@@ -283,7 +267,6 @@ namespace CarMatch.Game {
         }
 
         void StartLeg(Vector3 to, float time) {
-            _holding = false;
             _from = transform.localPosition;
             _target = to;
             _legTime = _driveLeft = time;
@@ -292,7 +275,7 @@ namespace CarMatch.Game {
         }
 
         internal bool IsBusy => gameObject.activeSelf
-            && (_holding || _driveLeft > 0 || _settleLeft > 0 || _blinkLeft > 0 || _popLeft > 0 || _shakeLeft > 0);
+            && (_driveLeft > 0 || _settleLeft > 0 || _blinkLeft > 0 || _popLeft > 0 || _shakeLeft > 0);
 
         internal void Pop() {
             ResetVisual();
@@ -329,7 +312,7 @@ namespace CarMatch.Game {
                 _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _heading, TurnSpeed * step);
                 _visual.localPosition = _restPosition + Vector3.back * (BobHeight * Mathf.Sin(2 * Mathf.PI * BobHz * _movingTime));
                 _visual.localScale = new Vector3(1, 1 + Stretch * Mathf.Clamp01(1 - _movingTime / SettleTime), 1);
-                if (_driveLeft == 0 && !(_laneDrive && (NextRoadLeg() || _holding))) {
+                if (_driveLeft == 0 && !(_laneDrive && NextRoadLeg())) {
                     _laneDrive = false;
                     _settleLeft = SettleTime;
                     if (_face == Face.Happy) {
