@@ -10,7 +10,7 @@ namespace CarMatch.Game {
         const float GridCenterY = 1.75f;
         const float UnitsToPixels = 60f;
         // Camera drops toward the player and looks up the board, so car fronts (which face the tray) show.
-        const float TiltDegrees = 30f;
+        public const float TiltDegrees = 30f;
         const float CameraDistance = 20f;
 
         // The level lies flat in this frame; the camera, not the level, carries the tilt.
