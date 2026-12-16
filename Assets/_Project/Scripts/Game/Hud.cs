@@ -100,7 +100,10 @@ namespace CarMatch.Game {
             _heading = Type(29, Color.white);
             _ribbonText = Type(29, Ink);
             _label = Type(21, Color.white);
-            _caption = Type(15, Color.white);
+            _caption = Type(14, Color.white);
+            // "Start over" is wider than its 74 px button, so captions wrap instead of running into the next one.
+            _caption.wordWrap = true;
+            _caption.alignment = TextAnchor.UpperCenter;
             _digits = Type(18, Ink);
             for (int i = 0; i < Names.Length; i++) {
                 _counts[i] = new GUIContent();
@@ -243,7 +246,7 @@ namespace CarMatch.Game {
             float x = rect.center.x;
             GUI.DrawTexture(new Rect(x - 26, rect.y, 52, 52), _round);
             GUI.DrawTexture(new Rect(x - 20, rect.y + 5, 40, 40), glyph);
-            GUI.Label(new Rect(rect.x, rect.y + 52, rect.width, 24), caption, _caption);
+            GUI.Label(new Rect(rect.x, rect.y + 54, rect.width, 34), caption, _caption);
         }
 
         void DrawBooster(Rect rect, int i, bool down) {
