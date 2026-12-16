@@ -27,6 +27,8 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | Visual plan | Codex | Wrote `07_VISUAL_PLAN.md` from Claude's spec and Claude's scan of the user's Asset Store downloads | Claude flagged that Asset Store files cannot go into the public repo; the plan leaves the licence choice to the user |
 | V5.5 road and result fixes | Claude | Cars follow Core's shortest road to the exit (new `CarLeftGrid` event, 2 tests); result panel waits for `BoardView.IsBusy` | The user saw cars slide straight through the grid and the result panel cover the last merge, and asked for a rule so future animations cannot repeat it |
 | V5.6 menu | Codex | Extended the scene generator with a gradient title menu and a Play button that opens Game | |
+| V6 car model | Codex | Scripted an original toy car, five headlight expressions and Blender previews for visual approval | |
+| V6 car integration | Codex | Enlarged the phone-size face and connected the car model and five expressions to board events | |
 
 ## Notes for the last column
 These really happened. Pick the relevant ones, put them in your own words, and delete this section before submitting.

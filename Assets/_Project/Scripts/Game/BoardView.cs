@@ -35,9 +35,10 @@ namespace CarMatch.Game {
             _cars = new CarView[state.CarTotal];
             _trayTargets = new Vector3[state.CarTotal];
             for (int id = 0; id < _cars.Length; id++) {
-                GameObject box = Box($"Car {id}", Vector3.zero, Vector3.one, Art.ColourOf(state.ColourOf(id)));
-                CarView car = box.AddComponent<CarView>();
-                car.Init(id, OnArrival);
+                var root = new GameObject($"Car {id}");
+                root.transform.SetParent(_root, false);
+                CarView car = root.AddComponent<CarView>();
+                car.Init(id, Art.ColourOf(state.ColourOf(id)), OnArrival);
                 car.Place(Vector3.zero, false);
                 _cars[id] = car;
             }
@@ -120,6 +121,7 @@ namespace CarMatch.Game {
         // Runs before Core clears a triple, so the newcomer drives to its real slot next to its colour
         // and the cars on its right are pushed over to make room.
         void OnCarTaken(int car, int slot) {
+            _cars[car].SetFace(Face.Happy);
             Tray tray = _state.Tray;
             for (int i = 0; i < tray.Cars.Count; i++) {
                 int id = tray.Cars[i];
@@ -154,6 +156,7 @@ namespace CarMatch.Game {
             _merging++;
             float landing = 0;
             foreach (int id in ids) {
+                _cars[id].SetFace(Face.Excited);
                 landing = Mathf.Max(landing, _cars[id].DriveLeft);
             }
             yield return new WaitForSeconds(landing);
@@ -235,6 +238,13 @@ namespace CarMatch.Game {
         }
 
         public void Shake(int carId) => _cars[carId].Shake();
+
+        public void ShowLoss() {
+            foreach (CarView car in _cars) {
+                // Include cars released by Core that the next Sync will make visible.
+                car.SetFace(Face.Sad);
+            }
+        }
 
         void FitCamera() {
             Layout.Fit(_camera);
