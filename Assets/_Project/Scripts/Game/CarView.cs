@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CarMatch.Game {
@@ -6,6 +7,7 @@ namespace CarMatch.Game {
         internal const float DriveTime = 0.2f;
         internal const float PopTime = 0.12f;
         const float ShakeTime = 0.16f;
+        const float RoadSpeed = 12f; // cells per second along a road
         static readonly Vector3 Size = new Vector3(0.78f, 0.8f, 0.26f);
         // Rests the car on the cell surface (local z 0.21), then lowers it so the tilted silhouette
         // (top plus front face) is centred on the cell instead of riding high.
@@ -15,6 +17,9 @@ namespace CarMatch.Game {
         int _id;
         Vector3 _from;
         Vector3 _target;
+        Vector3 _destination;
+        readonly Queue<Vector3> _route = new Queue<Vector3>();
+        float _legTime;
         float _driveLeft;
         float _shakeLeft;
         float _popLeft;
@@ -27,23 +32,55 @@ namespace CarMatch.Game {
 
         internal void Place(Vector3 target, bool visible) {
             target += Seat;
-            _target = target;
+            _target = _destination = target;
             transform.localPosition = target;
+            _route.Clear();
             _driveLeft = _shakeLeft = _popLeft = 0;
             gameObject.SetActive(visible);
         }
 
-        internal float DriveLeft => _driveLeft;
+        // Time until the car reaches its destination, including road legs still queued.
+        internal float DriveLeft {
+            get {
+                float left = _driveLeft;
+                Vector3 at = _target;
+                foreach (Vector3 point in _route) {
+                    left += LegTime(at, point);
+                    at = point;
+                }
+                return left;
+            }
+        }
 
         internal void Drive(Vector3 target) {
             target += Seat;
-            if (gameObject.activeSelf && target == _target) {
+            // Also true while still on its road: a later Sync must not cut the corner.
+            if (gameObject.activeSelf && target == _destination) {
                 return;
             }
+            _route.Clear();
+            _destination = target;
+            StartLeg(target, DriveTime);
+        }
+
+        // Follows the points in order at road speed, e.g. along the grid's road and then into the tray.
+        internal void DriveVia(IReadOnlyList<Vector3> points) {
+            _route.Clear();
+            foreach (Vector3 point in points) {
+                _route.Enqueue(point + Seat);
+            }
+            _destination = points[points.Count - 1] + Seat;
+            Vector3 first = _route.Dequeue();
+            StartLeg(first, LegTime(transform.localPosition, first));
+        }
+
+        static float LegTime(Vector3 from, Vector3 to) => Mathf.Max(0.02f, Vector3.Distance(from, to) / RoadSpeed);
+
+        void StartLeg(Vector3 to, float time) {
             gameObject.SetActive(true);
             _from = transform.localPosition;
-            _target = target;
-            _driveLeft = DriveTime;
+            _target = to;
+            _legTime = _driveLeft = time;
             _shakeLeft = 0;
         }
 
@@ -54,9 +91,15 @@ namespace CarMatch.Game {
             float dt = Time.deltaTime;
             if (_driveLeft > 0) {
                 _driveLeft = Mathf.Max(0, _driveLeft - dt);
-                transform.localPosition = Vector3.Lerp(_target, _from, _driveLeft / DriveTime);
+                transform.localPosition = Vector3.Lerp(_target, _from, _driveLeft / _legTime);
                 if (_driveLeft == 0) {
-                    _arrived(_id);
+                    if (_route.Count > 0) {
+                        Vector3 next = _route.Dequeue();
+                        StartLeg(next, LegTime(_target, next));
+                    }
+                    else {
+                        _arrived(_id);
+                    }
                 }
             }
             else if (_popLeft > 0) {

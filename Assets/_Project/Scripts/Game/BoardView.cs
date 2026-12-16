@@ -17,6 +17,8 @@ namespace CarMatch.Game {
         Vector3[] _trayTargets;
         MeshRenderer _lastSlot;
         int _merging;
+        int _roadCar = Board.NoCar;
+        readonly List<Vector3> _road = new List<Vector3>();
 
         public void Show(GameState state) {
             ClearLevel();
@@ -40,6 +42,7 @@ namespace CarMatch.Game {
                 _cars[id] = car;
             }
 
+            _state.CarLeftGrid += OnCarLeftGrid;
             _state.CarTaken += OnCarTaken;
             _state.TripleCleared += OnTriple;
             Refresh(true);
@@ -52,6 +55,7 @@ namespace CarMatch.Game {
             StopAllCoroutines();
             _merging = 0;
             if (_state != null) {
+                _state.CarLeftGrid -= OnCarLeftGrid;
                 _state.CarTaken -= OnCarTaken;
                 _state.TripleCleared -= OnTriple;
                 _state = null;
@@ -118,9 +122,29 @@ namespace CarMatch.Game {
         void OnCarTaken(int car, int slot) {
             Tray tray = _state.Tray;
             for (int i = 0; i < tray.Cars.Count; i++) {
-                _trayTargets[tray.Cars[i]] = Layout.Slot(tray.Size, i, Layout.TrayY);
-                _cars[tray.Cars[i]].Drive(_trayTargets[tray.Cars[i]]);
+                int id = tray.Cars[i];
+                _trayTargets[id] = Layout.Slot(tray.Size, i, Layout.TrayY);
+                if (id == _roadCar) {
+                    _road.Add(_trayTargets[id]);
+                    _cars[id].DriveVia(_road);
+                }
+                else {
+                    _cars[id].Drive(_trayTargets[id]);
+                }
             }
+            _roadCar = Board.NoCar;
+        }
+
+        // Core found the road; the car follows it cell by cell, leaves below the bottom row, then heads for the tray.
+        void OnCarLeftGrid(int car, IReadOnlyList<(int x, int y)> road) {
+            Board board = _state.Board;
+            _road.Clear();
+            foreach ((int x, int y) in road) {
+                _road.Add(Layout.Cell(board, x, y));
+            }
+            (int exitX, _) = road[road.Count - 1];
+            _road.Add(Layout.Cell(board, exitX, board.Rows));
+            _roadCar = car;
         }
 
         void OnTriple(IReadOnlyList<int> ids) => StartCoroutine(Merge(new List<int>(ids)));

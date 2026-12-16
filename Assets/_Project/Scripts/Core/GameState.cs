@@ -25,6 +25,7 @@ namespace CarMatch.Core {
 
         public event Action<int> CarBlocked;                    // car id
         public event Action<int, int> CarTaken;                 // car id, tray slot
+        public event Action<int, IReadOnlyList<(int x, int y)>> CarLeftGrid; // car id, road from its cell to the bottom row
         public event Action<IReadOnlyList<int>> TripleCleared;  // car ids
         public event Action Won;
         public event Action Lost;
@@ -80,12 +81,14 @@ namespace CarMatch.Core {
                 return TapResult.Ignored;
             }
 
-            if (!Board.CanLeave(x, y)) {
+            var road = new List<(int x, int y)>();
+            if (!Board.TryFindExit(x, y, road)) {
                 CarBlocked?.Invoke(car);
                 return TapResult.Blocked;
             }
 
             Board.RemoveCar(x, y);
+            CarLeftGrid?.Invoke(car, road);
             var record = new TakenFromGrid(car, x, y);
             // Not inside Invoke(...): with no listener, ?. skips the arguments too and the car would vanish.
             int slot = Tray.Add(car);
