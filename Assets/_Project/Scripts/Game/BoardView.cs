@@ -23,10 +23,11 @@ namespace CarMatch.Game {
         bool _warningLit;
         int _merging;
         readonly HashSet<int> _mergingIds = new HashSet<int>();
-        // Tray slot shown for each car, and the slots still held by cars that are merging.
-        // Core removes a triple at once, but on screen it stays until the pop, so later taps must not park on it.
-        readonly Dictionary<int, int> _traySlot = new Dictionary<int, int>();
-        readonly Dictionary<int, int> _heldSlot = new Dictionary<int, int>();
+        // Core removes a triple at once, but on screen it stays until the pop. A car taken meanwhile waits in the
+        // lane until every merge that was running when it was taken has finished, so it never turns inside the tray.
+        int _mergeToken;
+        readonly HashSet<int> _activeMerges = new HashSet<int>();
+        readonly Dictionary<int, HashSet<int>> _heldBy = new Dictionary<int, HashSet<int>>();
 
         internal IReadOnlyList<CarView> Cars => _cars;
         internal IReadOnlyCollection<int> MergingIds => _mergingIds;
@@ -93,8 +94,8 @@ namespace CarMatch.Game {
             StopAllCoroutines();
             _merging = 0;
             _mergingIds.Clear();
-            _traySlot.Clear();
-            _heldSlot.Clear();
+            _activeMerges.Clear();
+            _heldBy.Clear();
             if (_state != null) {
                 _state.CarLeftGrid -= OnCarLeftGrid;
                 _state.CarTaken -= OnCarTaken;
@@ -187,17 +188,23 @@ namespace CarMatch.Game {
         }
 
         // Runs before Core clears a triple, so the newcomer drives to its real slot next to its colour
-        // and the cars on its right are pushed over to make room.
+        // and the cars on its right are pushed over to make room. While a merge is on screen the parked
+        // cars stay put and the newcomer aims for its slot after the gap closes, holding in the lane.
         void OnCarTaken(int car, int slot) {
             _cars[car].SetParkedFaceVisible(true);
             Tray tray = _state.Tray;
             AssignTraySlots();
+            bool merging = _activeMerges.Count > 0;
             for (int i = 0; i < tray.Cars.Count; i++) {
                 int id = tray.Cars[i];
                 if (id == car && (id == _roadCar || _waiting.Contains(id))) {
+                    if (merging) {
+                        _heldBy[id] = new HashSet<int>(_activeMerges);
+                        _cars[id].HoldAtLane(true);
+                    }
                     _cars[id].DriveToSlot(_road, _trayTargets[id]);
                 }
-                else {
+                else if (!merging || id == car) {
                     _cars[id].Drive(_trayTargets[id]);
                 }
             }
@@ -221,11 +228,8 @@ namespace CarMatch.Game {
         IEnumerator Merge(List<int> ids) {
             _merging++;
             _mergingIds.UnionWith(ids);
-            foreach (int id in ids) {
-                if (_traySlot.TryGetValue(id, out int slot)) {
-                    _heldSlot[id] = slot;
-                }
-            }
+            int token = ++_mergeToken;
+            _activeMerges.Add(token);
 
             foreach (int id in ids) {
                 _cars[id].SetFace(Face.Excited);
@@ -245,35 +249,35 @@ namespace CarMatch.Game {
             yield return new WaitForSeconds(CarView.PopTime);
 
             _mergingIds.ExceptWith(ids);
-            foreach (int id in ids) {
-                _heldSlot.Remove(id);
-                _traySlot.Remove(id);
-            }
             _merging--;
-            PositionTray(false);
+            _activeMerges.Remove(token);
+            if (_merging == 0) {
+                PositionTray(false);
+            }
+            ReleaseHeld(token);
         }
 
-        // Tray cars keep Core's order but skip slots held by a merge still on screen.
-        void AssignTraySlots() {
-            IReadOnlyList<int> cars = _state.Tray.Cars;
-            int size = _state.Tray.Size;
-            var held = new HashSet<int>();
-            // shortcut: if the cars would not fit beside the held slots they share them with the vanishing trio.
-            if (cars.Count + _heldSlot.Count <= size) {
-                held.UnionWith(_heldSlot.Values);
+        // shortcut: a held car released while a later merge still runs drops into its slot before the tray
+        // closes up around that merge; only reachable by chaining triples within one merge's half second.
+        void ReleaseHeld(int token) {
+            var released = new List<int>();
+            foreach (KeyValuePair<int, HashSet<int>> held in _heldBy) {
+                held.Value.Remove(token);
+                if (held.Value.Count == 0) {
+                    released.Add(held.Key);
+                }
             }
-            int next = 0;
-            foreach (int id in cars) {
-                if (_heldSlot.TryGetValue(id, out int kept)) {
-                    _traySlot[id] = kept;
-                    continue;
-                }
-                while (held.Contains(next)) {
-                    next++;
-                }
-                _traySlot[id] = next;
-                _trayTargets[id] = Layout.Slot(size, next, Layout.TrayY);
-                next++;
+            foreach (int id in released) {
+                _heldBy.Remove(id);
+                _cars[id].Drive(_trayTargets[id]);
+                _cars[id].HoldAtLane(false);
+            }
+        }
+
+        void AssignTraySlots() {
+            Tray tray = _state.Tray;
+            for (int i = 0; i < tray.Cars.Count; i++) {
+                _trayTargets[tray.Cars[i]] = Layout.Slot(tray.Size, i, Layout.TrayY);
             }
         }
 
@@ -315,7 +319,9 @@ namespace CarMatch.Game {
                     }
                 }
             }
-            PositionTray(instant);
+            if (_merging == 0) {
+                PositionTray(instant);
+            }
             _waiting.Clear();
             _waiting.UnionWith(_state.WaitingRow.Cars);
             PositionRow(_state.WaitingRow.Cars, _state.WaitingRow.Size, Layout.WaitingY, instant);
