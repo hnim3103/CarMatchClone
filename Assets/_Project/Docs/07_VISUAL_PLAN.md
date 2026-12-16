@@ -126,7 +126,7 @@ Estimates are hands-on hours. The sections above group related files. Follow the
 
 Freeze visuals before V7 on the evening of 17 Dec. Reserve 1–2 hours then for the final §8 checks, credits and submission build. Use the morning of 18 Dec for fixes and submission only. APK if time permits. Internal submission target **12:00 on 18 Dec 2026**, hard deadline **17:00**.
 
-## 10. Open decisions for the user
+## 10. Decisions (accepted by the user on 16 Dec: decisions 27–30)
 
 | User choice | Proposal pending approval |
 |---|---|

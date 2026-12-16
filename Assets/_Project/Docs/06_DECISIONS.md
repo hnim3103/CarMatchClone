@@ -29,6 +29,10 @@
 | 24 | "3 losses in a row **while** every button is at 0" is read strictly: a loss with any use left breaks the row; a win or a change of level also resets it | The rule's bold "while"; T4 and T6 |
 | 25 | Add V5.5 "playable view" to the plan | No task built the view once the zip was dropped (decision 17); V6 and V7 need a playable game |
 | 26 | Camera tilts 30° toward the player (orthographic); the level stays flat | The user wants car fronts visible so cars can later carry faces and emotions. Faces will be our own design, not copied from any film or from the original game (hard rule 8) |
+| 27 | Visual plan `07_VISUAL_PLAN.md` accepted; licence path A: own Blender car, original or CC0 props, no Asset Store files in the repo | The repo is public; the Asset Store EULA allows assets inside a built game, not redistributing the files. Own models also fit square cells |
+| 28 | Car faces: headlight-eyes and a small grille-mouth on the tray-facing front; nothing on the windshield | Visible through the 30° tilt (decision 26) and clearly our own design, not Pixar's windshield eyes |
+| 29 | URP Simple Lit, one warm key light plus ambient, no outline | Cheapest to make and to run on WebGL; toon only if a phone comparison shows it reads better |
+| 30 | Game HUD stays IMGUI (restyled); the new menu uses uGUI + TMP | Moving the HUD now risks the deadline; the menu is new, so it can start on uGUI |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |

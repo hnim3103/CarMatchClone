@@ -56,10 +56,18 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 
 **Done when:** levels 1–5 can be played in the Editor, won and lost, with all 4 boosters.
 
+## V5.6. Menu (added 16 Dec, decision 27; details in `07_VISUAL_PLAN.md` §3)
+- [ ] `Menu.unity`: background gradient, title, one Play button (uGUI + TMP) that opens `Game.unity`; build order Menu (0), Game (1); `SceneSetup` can re-create both scenes.
+
+**Done when:** Play from Menu at 9:16 opens the saved level; Play straight from Game still works; the Console stays clear.
+
 ## V6. Playtest and feel (17 Dec)
 - [ ] At least 2 people who have never played. Record them in the table in `05_TEST_PLAN.md`.
 - [ ] Tune car speed, squash and match effects. Check on a real phone.
-- [ ] Only with time left: Blender models, and symbols on car roofs for colour-blind players.
+- [ ] **Cut line** (`07_VISUAL_PLAN.md` §9): everything below only with time left, in this order.
+- [ ] Own Blender car with headlight-eyes, grille-mouth and 5 expressions (`07_VISUAL_PLAN.md` §4, decision 28).
+- [ ] Board, garage and tray art, then HUD icons and panel (§5, §6).
+- [ ] Squash and triple particles (§7); symbols on car roofs for colour-blind players if testers confuse colours.
 
 **Done when:** real players feel the difficulty rise, and win level 1 without instructions.
 
