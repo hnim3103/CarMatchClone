@@ -6,9 +6,17 @@ using UnityEngine.Rendering;
 namespace CarMatch.Game {
     public static class Art {
         public static readonly Color Wall = new Color32(48, 53, 66, 255);
-        public static readonly Color Road = new Color32(148, 156, 164, 255);
+        public static readonly Color Road = new Color32(128, 141, 151, 255);
         public static readonly Color Garage = new Color32(63, 81, 104, 255);
         public static readonly Color Tray = new Color32(86, 122, 141, 255);
+
+        public static readonly Color WallEdge = new Color32(91, 102, 115, 255);
+        public static readonly Color Opening = new Color32(27, 33, 42, 255);
+        public static readonly Color Count = new Color32(249, 248, 238, 255);
+        public static readonly Color TrayRim = new Color32(132, 151, 161, 255);
+        public static readonly Color Warning = Color.red;
+        public static readonly Color KeyLight = new Color32(255, 241, 221, 255);
+        public static readonly Color AmbientFill = new Color32(162, 162, 162, 255);
 
         static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
 
