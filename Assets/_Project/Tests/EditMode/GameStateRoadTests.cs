@@ -22,6 +22,41 @@ namespace CarMatch.Tests {
             Assert.That(s.Tray.Cars, Is.Empty);
         }
 
+        // The view drives the car along the same road the rule found, so the path must be real and shortest.
+        [Test]
+        public void Tap_ReportsShortestRoadPathToBottomRow() {
+            GameState s = Make(
+                "A...",
+                "###.",
+                "....",
+                ".###");
+            int a = s.Board.CarAt(0, 0);
+            int left = Board.NoCar;
+            System.Collections.Generic.List<(int x, int y)> path = null;
+            s.CarLeftGrid += (id, road) => {
+                left = id;
+                path = new System.Collections.Generic.List<(int x, int y)>(road);
+            };
+
+            s.Tap(0, 0);
+
+            Assert.That(left, Is.EqualTo(a));
+            Assert.That(path, Is.EqualTo(new[] { (0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (2, 2), (1, 2), (0, 2), (0, 3) }));
+        }
+
+        [Test]
+        public void BottomRowCar_PathIsJustItsCell() {
+            GameState s = Make(
+                "##",
+                "B#");
+            System.Collections.Generic.IReadOnlyList<(int x, int y)> path = null;
+            s.CarLeftGrid += (id, road) => path = road;
+
+            s.Tap(0, 1);
+
+            Assert.That(path, Is.EqualTo(new[] { (0, 1) }));
+        }
+
         [Test]
         public void BottomRowCar_CanAlwaysLeave() {
             GameState s = Make(
