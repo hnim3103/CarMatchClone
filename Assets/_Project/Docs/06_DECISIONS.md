@@ -33,6 +33,7 @@
 | 28 | Car faces: headlight-eyes and a small grille-mouth on the tray-facing front; nothing on the windshield | Visible through the 30° tilt (decision 26) and clearly our own design, not Pixar's windshield eyes |
 | 29 | URP Simple Lit, one warm key light plus ambient, no outline | Cheapest to make and to run on WebGL; toon only if a phone comparison shows it reads better |
 | 30 | Game HUD stays IMGUI (restyled); the new menu uses uGUI + TMP | Moving the HUD now risks the deadline; the menu is new, so it can start on uGUI |
+| 32 | Cars show eyes only when they have a road out; cars turn and follow cells through a lane above the tray | The user asked to see at a glance which cars can move and to see their route into the tray |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |

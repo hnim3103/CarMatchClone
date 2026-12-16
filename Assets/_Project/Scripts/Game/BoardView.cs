@@ -17,6 +17,7 @@ namespace CarMatch.Game {
         Vector3[] _trayTargets;
         MeshRenderer _lastSlot;
         int _merging;
+        readonly HashSet<int> _waiting = new HashSet<int>();
         int _roadCar = Board.NoCar;
         readonly List<Vector3> _road = new List<Vector3>();
 
@@ -66,6 +67,7 @@ namespace CarMatch.Game {
                 Destroy(_root.gameObject);
             }
             _counts.Clear();
+            _waiting.Clear();
         }
 
         GameObject Box(string label, Vector3 point, Vector3 size, Color colour) {
@@ -121,19 +123,19 @@ namespace CarMatch.Game {
         // Runs before Core clears a triple, so the newcomer drives to its real slot next to its colour
         // and the cars on its right are pushed over to make room.
         void OnCarTaken(int car, int slot) {
-            _cars[car].SetFace(Face.Happy);
+            _cars[car].SetParkedFaceVisible(true);
             Tray tray = _state.Tray;
             for (int i = 0; i < tray.Cars.Count; i++) {
                 int id = tray.Cars[i];
                 _trayTargets[id] = Layout.Slot(tray.Size, i, Layout.TrayY);
-                if (id == _roadCar) {
-                    _road.Add(_trayTargets[id]);
-                    _cars[id].DriveVia(_road);
+                if (id == car && (id == _roadCar || _waiting.Contains(id))) {
+                    _cars[id].DriveToSlot(_road, _trayTargets[id]);
                 }
                 else {
                     _cars[id].Drive(_trayTargets[id]);
                 }
             }
+            _road.Clear();
             _roadCar = Board.NoCar;
         }
 
@@ -144,8 +146,6 @@ namespace CarMatch.Game {
             foreach ((int x, int y) in road) {
                 _road.Add(Layout.Cell(board, x, y));
             }
-            (int exitX, _) = road[road.Count - 1];
-            _road.Add(Layout.Cell(board, exitX, board.Rows));
             _roadCar = car;
         }
 
@@ -154,18 +154,17 @@ namespace CarMatch.Game {
         // Newcomer lands, the three slide into the middle one and pop, and only then does the tray close the gap.
         IEnumerator Merge(List<int> ids) {
             _merging++;
-            float landing = 0;
+
             foreach (int id in ids) {
                 _cars[id].SetFace(Face.Excited);
-                landing = Mathf.Max(landing, _cars[id].DriveLeft);
             }
-            yield return new WaitForSeconds(landing);
+            yield return new WaitUntil(() => ids.TrueForAll(id => _cars[id].DriveLeft == 0));
 
             Vector3 middle = _trayTargets[ids[ids.Count / 2]];
             foreach (int id in ids) {
                 _cars[id].Drive(middle);
             }
-            yield return new WaitForSeconds(CarView.DriveTime);
+            yield return new WaitUntil(() => ids.TrueForAll(id => _cars[id].DriveLeft == 0));
 
             foreach (int id in ids) {
                 _cars[id].Pop();
@@ -198,17 +197,21 @@ namespace CarMatch.Game {
 
         void Refresh(bool instant) {
             Board board = _state.Board;
+            var free = new HashSet<(int, int)>(board.CarsWithRoadOut());
             for (int y = 0; y < board.Rows; y++) {
                 for (int x = 0; x < board.Columns; x++) {
                     int id = board.CarAt(x, y);
                     if (id != Board.NoCar) {
                         Position(id, Layout.Cell(board, x, y), instant);
+                        _cars[id].SetParkedFaceVisible(free.Contains((x, y)));
                     }
                 }
             }
             if (_merging == 0) {
                 PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, instant);
             }
+            _waiting.Clear();
+            _waiting.UnionWith(_state.WaitingRow.Cars);
             PositionRow(_state.WaitingRow.Cars, _state.WaitingRow.Size, Layout.WaitingY, instant);
             foreach (Garage garage in _state.Garages) {
                 _counts[garage].text = garage.Count.ToString();
@@ -225,6 +228,7 @@ namespace CarMatch.Game {
         void PositionRow(IReadOnlyList<int> ids, int size, float y, bool instant) {
             for (int i = 0; i < ids.Count; i++) {
                 Position(ids[i], Layout.Slot(size, i, y), instant);
+                _cars[ids[i]].SetParkedFaceVisible(true);
             }
         }
 

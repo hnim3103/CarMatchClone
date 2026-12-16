@@ -8,6 +8,12 @@ namespace CarMatch.Game {
     public sealed class CarView : MonoBehaviour {
         internal const float DriveTime = 0.2f;
         internal const float PopTime = 0.12f;
+        const float BlinkTime = 0.12f;
+        const float SettleTime = 0.1f;
+        const float TurnSpeed = 180f / 0.08f;
+        const float BobHeight = 0.03f;
+        const float BobHz = 10f;
+        const float Stretch = 0.08f;
         const float ShakeTime = 0.16f;
         const float RoadSpeed = 12f; // cells per second along a road
         const float CellSurface = 0.21f;
@@ -18,6 +24,14 @@ namespace CarMatch.Game {
         Transform _visual;
         SpriteRenderer _faceSprite;
         Face _face;
+        bool _parkedFaceVisible = true;
+        Vector3 _faceSize;
+        float _blinkLeft;
+        Vector3 _restPosition;
+        Quaternion _heading;
+        bool _laneDrive;
+        float _movingTime;
+        float _settleLeft;
         Action<int> _arrived;
         int _id;
         Vector3 _from;
@@ -45,6 +59,7 @@ namespace CarMatch.Game {
                 Destroy(cube.GetComponent<Collider>());
                 cube.GetComponent<MeshRenderer>().sharedMaterial = Art.Make(colour);
                 _visual.localPosition = new Vector3(0, -CubeSize.z * 0.5f * slope, CellSurface - CubeSize.z * 0.5f);
+                _restPosition = _visual.localPosition;
                 return;
             }
 
@@ -78,6 +93,7 @@ namespace CarMatch.Game {
                 }
                 mesh.sharedMaterials = slots;
             }
+            _restPosition = _visual.localPosition;
             MountFace(panel);
         }
 
@@ -98,6 +114,7 @@ namespace CarMatch.Game {
             face.transform.position = panel.bounds.center;
             face.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(size.z, size.y) * Mathf.Rad2Deg, 0, 0);
             face.transform.localScale = new Vector3(size.x, new Vector2(size.y, size.z).magnitude, 1);
+            _faceSize = face.transform.localScale;
             _faceSprite = face.AddComponent<SpriteRenderer>();
             _faceSprite.sprite = _frames[(int)Face.Idle];
             panel.enabled = false;
@@ -110,107 +127,208 @@ namespace CarMatch.Game {
             _face = face;
             if (_faceSprite != null) {
                 _faceSprite.sprite = _frames[(int)face];
+                UpdateFaceVisibility();
             }
+        }
+
+        internal void SetParkedFaceVisible(bool visible) {
+            _parkedFaceVisible = visible;
+            UpdateFaceVisibility();
+        }
+
+        void UpdateFaceVisibility() {
+            if (_faceSprite == null) {
+                return;
+            }
+            bool visible = _parkedFaceVisible || _face == Face.Happy || _face == Face.Sad || _face == Face.Excited;
+            if (visible && !_faceSprite.enabled && _face == Face.Idle) {
+                _blinkLeft = BlinkTime;
+                _faceSprite.transform.localScale = Vector3.zero;
+            }
+            if (!visible || _face != Face.Idle) {
+                _blinkLeft = 0;
+                _faceSprite.transform.localScale = _faceSize;
+            }
+            _faceSprite.enabled = visible;
+        }
+
+        void ResetVisual() {
+            _visual.localPosition = _restPosition;
+            _visual.localRotation = Quaternion.identity;
+            _visual.localScale = Vector3.one;
         }
 
         internal void Place(Vector3 target, bool visible) {
             _target = _destination = target;
             transform.localPosition = target;
             _route.Clear();
-            _driveLeft = _shakeLeft = _popLeft = 0;
-            _visual.localScale = Vector3.one;
+            _laneDrive = false;
+            _driveLeft = _shakeLeft = _popLeft = _settleLeft = _blinkLeft = 0;
+            ResetVisual();
+            _parkedFaceVisible = true;
             _face = Face.Idle;
             SetFace(Face.Idle);
+            if (_faceSprite != null) {
+                _faceSprite.transform.localScale = _faceSize;
+                _blinkLeft = 0;
+            }
             gameObject.SetActive(visible);
         }
 
-        // Time until the car reaches its destination, including road legs still queued.
+        // During a lane drive the queue ends at the lane entrance. The last two legs follow
+        // the current slot, which another tap can change before this car has arrived.
         internal float DriveLeft {
             get {
-                float left = _driveLeft;
+                if (!_laneDrive) {
+                    return _driveLeft + (_driveLeft > 0 ? SettleTime : _settleLeft);
+                }
+                float distance = 0;
                 Vector3 at = _target;
                 foreach (Vector3 point in _route) {
-                    left += LegTime(at, point);
+                    distance += Vector3.Distance(at, point);
                     at = point;
                 }
-                return left;
+                distance += Mathf.Abs(at.x - _destination.x) + Mathf.Abs(at.y - _destination.y);
+                return _driveLeft + distance / RoadSpeed + SettleTime;
             }
         }
 
         internal void Drive(Vector3 target) {
-            // Also true while still on its road: a later Sync must not cut the corner.
             if (gameObject.activeSelf && target == _destination) {
                 return;
             }
+            if (_laneDrive && target.y == Layout.TrayY) {
+                _destination = target;
+                if (_route.Count == 0 && (_from.y == Layout.LaneY || _target.y == Layout.TrayY)) {
+                    QueueLaneEntrance(transform.localPosition);
+                    NextRoadLeg();
+                }
+                return;
+            }
             _route.Clear();
+            _laneDrive = false;
             _destination = target;
+            BeginDrive();
             StartLeg(target, DriveTime);
         }
 
-        // Follows the points in order at road speed, e.g. along the grid's road and then into the tray.
-        internal void DriveVia(IReadOnlyList<Vector3> points) {
+        internal void DriveToSlot(IReadOnlyList<Vector3> road, Vector3 slot) {
             _route.Clear();
-            foreach (Vector3 point in points) {
+            Vector3 at = transform.localPosition;
+            foreach (Vector3 point in road) {
+                // A car may be tapped while a shuffle or Undo is still moving it to its cell.
+                if (point.x != at.x && point.y != at.y) {
+                    _route.Enqueue(new Vector3(point.x, at.y, 0));
+                }
                 _route.Enqueue(point);
+                at = point;
             }
-            _destination = points[points.Count - 1];
-            Vector3 first = _route.Dequeue();
-            StartLeg(first, LegTime(transform.localPosition, first));
+            QueueLaneEntrance(at);
+            _destination = slot;
+            _laneDrive = true;
+            BeginDrive();
+            NextRoadLeg();
         }
 
-        static float LegTime(Vector3 from, Vector3 to) => Mathf.Max(0.02f, Vector3.Distance(from, to) / RoadSpeed);
+        void QueueLaneEntrance(Vector3 point) {
+            _route.Enqueue(new Vector3(point.x, Layout.LaneY, 0));
+        }
+
+        bool NextRoadLeg() {
+            Vector3 at = transform.localPosition;
+            Vector3 next;
+            do {
+                if (_route.Count > 0) {
+                    next = _route.Dequeue();
+                }
+                else if (at.x != _destination.x) {
+                    next = new Vector3(_destination.x, Layout.LaneY, 0);
+                }
+                else {
+                    next = _destination;
+                    if (at == next) {
+                        return false;
+                    }
+                }
+            } while (at == next);
+            StartLeg(next, Vector3.Distance(at, next) / RoadSpeed);
+            return true;
+        }
+
+        void BeginDrive() {
+            gameObject.SetActive(true);
+            _shakeLeft = _settleLeft = _movingTime = 0;
+            SetFace(Face.Happy);
+        }
 
         void StartLeg(Vector3 to, float time) {
-            gameObject.SetActive(true);
             _from = transform.localPosition;
             _target = to;
             _legTime = _driveLeft = time;
-            _shakeLeft = 0;
-            if (_face == Face.Worried) {
-                SetFace(Face.Idle);
-            }
+            Vector3 delta = to - _from;
+            _heading = Quaternion.AngleAxis(Mathf.Atan2(delta.x, -delta.y) * Mathf.Rad2Deg, Vector3.forward);
         }
 
-        internal bool IsBusy => gameObject.activeSelf && (_driveLeft > 0 || _route.Count > 0 || _popLeft > 0 || _shakeLeft > 0);
+        internal bool IsBusy => gameObject.activeSelf
+            && (_driveLeft > 0 || _settleLeft > 0 || _blinkLeft > 0 || _popLeft > 0 || _shakeLeft > 0);
 
-        internal void Pop() => _popLeft = PopTime;
+        internal void Pop() {
+            ResetVisual();
+            _popLeft = PopTime;
+        }
+
         internal void Shake() {
             _shakeLeft = ShakeTime;
-            SetFace(Face.Worried);
         }
 
         void Update() {
             float dt = Time.deltaTime;
-            if (_driveLeft > 0) {
-                _driveLeft = Mathf.Max(0, _driveLeft - dt);
-                transform.localPosition = Vector3.Lerp(_target, _from, _driveLeft / _legTime);
-                if (_driveLeft == 0) {
-                    if (_route.Count > 0) {
-                        Vector3 next = _route.Dequeue();
-                        StartLeg(next, LegTime(_target, next));
-                    }
-                    else {
-                        if (_face == Face.Happy) {
-                            SetFace(Face.Idle);
-                        }
-                        _arrived(_id);
-                    }
-                }
+            if (_blinkLeft > 0) {
+                _blinkLeft = Mathf.Max(0, _blinkLeft - dt);
+                _faceSprite.transform.localScale = _faceSize * (1f - _blinkLeft / BlinkTime);
             }
-            else if (_popLeft > 0) {
+            if (_popLeft > 0) {
                 _popLeft = Mathf.Max(0, _popLeft - dt);
                 _visual.localScale = Vector3.one * (_popLeft / PopTime);
                 if (_popLeft == 0) {
+                    ResetVisual();
                     gameObject.SetActive(false);
                 }
+                return;
             }
-            else if (_shakeLeft > 0) {
-                _shakeLeft = Mathf.Max(0, _shakeLeft - dt);
-                if (_shakeLeft == 0 && _face == Face.Worried) {
-                    SetFace(Face.Idle);
+
+            // Spend the whole frame's travel time, including any remainder after a corner.
+            while (_driveLeft > 0 && dt > 0) {
+                float step = Mathf.Min(dt, _driveLeft);
+                dt -= step;
+                _driveLeft -= step;
+                _movingTime += step;
+                transform.localPosition = Vector3.Lerp(_target, _from, _driveLeft / _legTime);
+                _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _heading, TurnSpeed * step);
+                _visual.localPosition = _restPosition + Vector3.back * (BobHeight * Mathf.Sin(2 * Mathf.PI * BobHz * _movingTime));
+                _visual.localScale = new Vector3(1, 1 + Stretch * Mathf.Clamp01(1 - _movingTime / SettleTime), 1);
+                if (_driveLeft == 0 && !(_laneDrive && NextRoadLeg())) {
+                    _laneDrive = false;
+                    _settleLeft = SettleTime;
+                    if (_face == Face.Happy) {
+                        SetFace(Face.Idle);
+                    }
+                    _arrived(_id);
                 }
+            }
+            if (_settleLeft > 0) {
+                _settleLeft = Mathf.Max(0, _settleLeft - dt);
+                _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, Quaternion.identity, TurnSpeed * dt);
+                _visual.localPosition = _restPosition;
+                _visual.localScale = new Vector3(1, 1 - Stretch * Mathf.Sin(Mathf.PI * _settleLeft / SettleTime), 1);
+                if (_settleLeft == 0) {
+                    ResetVisual();
+                }
+            }
+            if (_shakeLeft > 0) {
+                _shakeLeft = Mathf.Max(0, _shakeLeft - dt);
                 float fraction = _shakeLeft / ShakeTime;
-                transform.localPosition = _target + Vector3.right * (0.12f * fraction * Mathf.Sin(4 * Mathf.PI * fraction));
+                _visual.localPosition = _restPosition + Vector3.right * (0.12f * fraction * Mathf.Sin(4 * Mathf.PI * fraction));
             }
         }
     }

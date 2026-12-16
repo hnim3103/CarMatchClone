@@ -4,6 +4,7 @@ using UnityEngine;
 namespace CarMatch.Game {
     internal static class Layout {
         public const float TrayY = -4.75f;
+        public const float LaneY = TrayY + 1f;
         public const float WaitingY = -5.85f;
         public const float ReferenceWidth = 540f;
         public const float ReferenceHeight = 960f;
