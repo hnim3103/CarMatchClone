@@ -23,7 +23,7 @@ namespace CarMatch.Game {
             _root = new GameObject("Level").transform;
             _root.SetParent(transform, true);
             FitCamera();
-            _root.rotation = _camera.transform.rotation;
+            _root.rotation = Layout.LevelRotation;
 
             BuildBoard();
             _lastSlot = BuildSlots(state.Tray.Size, Layout.TrayY, Art.Tray);
@@ -195,7 +195,12 @@ namespace CarMatch.Game {
 
         Vector2 LocalPoint(Vector2 screenPos) {
             EnsureCameraFit();
-            return _root.InverseTransformPoint(_camera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, 10f)));
+            // The camera is tilted, so a tap must be traced down to the level's plane, not taken at a fixed depth.
+            Ray ray = _camera.ScreenPointToRay(screenPos);
+            var plane = new Plane(_root.forward, _root.position);
+            return plane.Raycast(ray, out float distance)
+                ? (Vector2)_root.InverseTransformPoint(ray.GetPoint(distance))
+                : new Vector2(float.NaN, float.NaN);
         }
 
         public bool TryGetCell(Vector2 screenPos, out int x, out int y) =>
