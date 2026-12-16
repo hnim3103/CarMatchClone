@@ -9,7 +9,6 @@ namespace CarMatch.Game {
         public static readonly Color Road = new Color32(148, 156, 164, 255);
         public static readonly Color Garage = new Color32(63, 81, 104, 255);
         public static readonly Color Tray = new Color32(86, 122, 141, 255);
-        public static readonly Color Waiting = new Color32(123, 112, 132, 255);
 
         static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
 
