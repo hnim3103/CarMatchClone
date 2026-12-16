@@ -43,3 +43,4 @@ These really happened. Pick the relevant ones, put them in your own words, and d
 - The AI set difficulty targets by estimate. You asked for a formula.
 - The first version had a bug: a double tap in front of a garage took a car the player had not seen yet.
 | V6 sounds swap | Claude | Replaced the ElevenLabs takes with Kenney CC0 clips picked by name per event, listed in `SOURCES.md` | The user found the generated sounds poor; picks were made without listening, so the user judges them in Play |
+| Fast-tap merge fix | Claude | Found that taps during a merge laid the tray out as if the trio were already gone, so cars drove onto the merging cars; the trio now holds its slots until the pop | The user saw bugs when tapping fast into a tray with a triple |

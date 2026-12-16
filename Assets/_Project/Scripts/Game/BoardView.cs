@@ -23,6 +23,10 @@ namespace CarMatch.Game {
         bool _warningLit;
         int _merging;
         readonly HashSet<int> _mergingIds = new HashSet<int>();
+        // Tray slot shown for each car, and the slots still held by cars that are merging.
+        // Core removes a triple at once, but on screen it stays until the pop, so later taps must not park on it.
+        readonly Dictionary<int, int> _traySlot = new Dictionary<int, int>();
+        readonly Dictionary<int, int> _heldSlot = new Dictionary<int, int>();
 
         internal IReadOnlyList<CarView> Cars => _cars;
         internal IReadOnlyCollection<int> MergingIds => _mergingIds;
@@ -89,6 +93,8 @@ namespace CarMatch.Game {
             StopAllCoroutines();
             _merging = 0;
             _mergingIds.Clear();
+            _traySlot.Clear();
+            _heldSlot.Clear();
             if (_state != null) {
                 _state.CarLeftGrid -= OnCarLeftGrid;
                 _state.CarTaken -= OnCarTaken;
@@ -185,9 +191,9 @@ namespace CarMatch.Game {
         void OnCarTaken(int car, int slot) {
             _cars[car].SetParkedFaceVisible(true);
             Tray tray = _state.Tray;
+            AssignTraySlots();
             for (int i = 0; i < tray.Cars.Count; i++) {
                 int id = tray.Cars[i];
-                _trayTargets[id] = Layout.Slot(tray.Size, i, Layout.TrayY);
                 if (id == car && (id == _roadCar || _waiting.Contains(id))) {
                     _cars[id].DriveToSlot(_road, _trayTargets[id]);
                 }
@@ -215,6 +221,11 @@ namespace CarMatch.Game {
         IEnumerator Merge(List<int> ids) {
             _merging++;
             _mergingIds.UnionWith(ids);
+            foreach (int id in ids) {
+                if (_traySlot.TryGetValue(id, out int slot)) {
+                    _heldSlot[id] = slot;
+                }
+            }
 
             foreach (int id in ids) {
                 _cars[id].SetFace(Face.Excited);
@@ -234,9 +245,43 @@ namespace CarMatch.Game {
             yield return new WaitForSeconds(CarView.PopTime);
 
             _mergingIds.ExceptWith(ids);
+            foreach (int id in ids) {
+                _heldSlot.Remove(id);
+                _traySlot.Remove(id);
+            }
             _merging--;
-            if (_merging == 0) {
-                PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, false);
+            PositionTray(false);
+        }
+
+        // Tray cars keep Core's order but skip slots held by a merge still on screen.
+        void AssignTraySlots() {
+            IReadOnlyList<int> cars = _state.Tray.Cars;
+            int size = _state.Tray.Size;
+            var held = new HashSet<int>();
+            // shortcut: if the cars would not fit beside the held slots they share them with the vanishing trio.
+            if (cars.Count + _heldSlot.Count <= size) {
+                held.UnionWith(_heldSlot.Values);
+            }
+            int next = 0;
+            foreach (int id in cars) {
+                if (_heldSlot.TryGetValue(id, out int kept)) {
+                    _traySlot[id] = kept;
+                    continue;
+                }
+                while (held.Contains(next)) {
+                    next++;
+                }
+                _traySlot[id] = next;
+                _trayTargets[id] = Layout.Slot(size, next, Layout.TrayY);
+                next++;
+            }
+        }
+
+        void PositionTray(bool instant) {
+            AssignTraySlots();
+            foreach (int id in _state.Tray.Cars) {
+                Position(id, _trayTargets[id], instant);
+                _cars[id].SetParkedFaceVisible(true);
             }
         }
 
@@ -270,9 +315,7 @@ namespace CarMatch.Game {
                     }
                 }
             }
-            if (_merging == 0) {
-                PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, instant);
-            }
+            PositionTray(instant);
             _waiting.Clear();
             _waiting.UnionWith(_state.WaitingRow.Cars);
             PositionRow(_state.WaitingRow.Cars, _state.WaitingRow.Size, Layout.WaitingY, instant);
