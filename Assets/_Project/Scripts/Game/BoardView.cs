@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using CarMatch.Core;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace CarMatch.Game {
         CarView[] _cars;
         Vector3[] _trayTargets;
         MeshRenderer _lastSlot;
-        float _holdUntil;
+        int _merging;
 
         public void Show(GameState state) {
             ClearLevel();
@@ -39,7 +40,7 @@ namespace CarMatch.Game {
                 _cars[id] = car;
             }
 
-            _state.CarTaken += RememberTray;
+            _state.CarTaken += OnCarTaken;
             _state.TripleCleared += OnTriple;
             Refresh(true);
         }
@@ -48,8 +49,10 @@ namespace CarMatch.Game {
         void OnDestroy() => ClearLevel();
 
         void ClearLevel() {
+            StopAllCoroutines();
+            _merging = 0;
             if (_state != null) {
-                _state.CarTaken -= RememberTray;
+                _state.CarTaken -= OnCarTaken;
                 _state.TripleCleared -= OnTriple;
                 _state = null;
             }
@@ -110,26 +113,42 @@ namespace CarMatch.Game {
             return last;
         }
 
-        // A triple leaves the tray before Sync. Capture its actual slots while Core still exposes them.
-        void RememberTray(int car, int slot) {
+        // Runs before Core clears a triple, so the newcomer drives to its real slot next to its colour
+        // and the cars on its right are pushed over to make room.
+        void OnCarTaken(int car, int slot) {
             Tray tray = _state.Tray;
             for (int i = 0; i < tray.Cars.Count; i++) {
                 _trayTargets[tray.Cars[i]] = Layout.Slot(tray.Size, i, Layout.TrayY);
+                _cars[tray.Cars[i]].Drive(_trayTargets[tray.Cars[i]]);
             }
         }
 
-        void OnTriple(IReadOnlyList<int> ids) {
-            // The partners already in the tray wait for the newcomer, so all three pop together where it lands;
-            // the rest of the tray closes the gap only after that.
+        void OnTriple(IReadOnlyList<int> ids) => StartCoroutine(Merge(new List<int>(ids)));
+
+        // Newcomer lands, the three slide into the middle one and pop, and only then does the tray close the gap.
+        IEnumerator Merge(List<int> ids) {
+            _merging++;
             float landing = 0;
             foreach (int id in ids) {
-                _cars[id].Drive(_trayTargets[id]);
                 landing = Mathf.Max(landing, _cars[id].DriveLeft);
             }
+            yield return new WaitForSeconds(landing);
+
+            Vector3 middle = _trayTargets[ids[ids.Count / 2]];
             foreach (int id in ids) {
-                _cars[id].Pop(landing - _cars[id].DriveLeft);
+                _cars[id].Drive(middle);
             }
-            _holdUntil = Time.time + landing;
+            yield return new WaitForSeconds(CarView.DriveTime);
+
+            foreach (int id in ids) {
+                _cars[id].Pop();
+            }
+            yield return new WaitForSeconds(CarView.PopTime);
+
+            _merging--;
+            if (_merging == 0) {
+                PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, false);
+            }
         }
 
         public void Sync() => Refresh(false);
@@ -144,7 +163,9 @@ namespace CarMatch.Game {
                     }
                 }
             }
-            PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, instant);
+            if (_merging == 0) {
+                PositionRow(_state.Tray.Cars, _state.Tray.Size, Layout.TrayY, instant);
+            }
             PositionRow(_state.WaitingRow.Cars, _state.WaitingRow.Size, Layout.WaitingY, instant);
             foreach (Garage garage in _state.Garages) {
                 _counts[garage].text = garage.Count.ToString();
@@ -169,7 +190,7 @@ namespace CarMatch.Game {
                 _cars[id].Place(point, true);
             }
             else {
-                _cars[id].Drive(point, Mathf.Max(0, _holdUntil - Time.time));
+                _cars[id].Drive(point);
             }
         }
 
