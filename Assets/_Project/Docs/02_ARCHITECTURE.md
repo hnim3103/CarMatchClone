@@ -34,6 +34,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/WaitingRow.cs` | The 7 places filled by + Slot |
 | `Core/Progress.cs` | Booster uses for the whole game, rewards, levels won, loss row |
 | `Game/ProgressStore.cs` | Saves Progress in PlayerPrefs right after each change |
+| `Game/SfxPlayer.cs` | Plays the sounds in `Resources/Audio/Sfx` on existing events (`CarLeftGrid`, `CarBlocked`, `CarLeftGarage`, `BoardView.CarArrived` / `TriplePopped`, booster results, the result panel); 8 pooled voices; mute saved in PlayerPrefs |
 | `Core/GameState.Boosters.cs` | Undo, + Slot, Magnet, Shuffle (same class as GameState, own file) |
 | `Core/Solver.cs` | The solver: can this state still be won, and with which taps |
 | `Core/Difficulty.cs` | The careless and careful simulated players and the D formula |

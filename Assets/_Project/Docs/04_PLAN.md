@@ -64,6 +64,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 ## V6. Playtest and feel (17 Dec)
 - [ ] At least 2 people who have never played. Record them in the table in `05_TEST_PLAN.md`.
 - [ ] Tune car speed, squash and match effects. Check on a real phone.
+- [x] Sound effects (`08_SFX_PLAN.md`, decision 31): 14 sounds (Kenney CC0, after the ElevenLabs takes were rejected), `SfxPlayer` wired to the existing events, a mute button.
 - [ ] **Cut line** (`07_VISUAL_PLAN.md` §9): everything below only with time left, in this order.
 - [ ] Own Blender car with headlight-eyes, grille-mouth and 5 expressions (`07_VISUAL_PLAN.md` §4, decision 28).
 - [ ] Board, garage and tray art, then HUD icons and panel (§5, §6).

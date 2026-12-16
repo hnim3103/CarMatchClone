@@ -41,4 +41,4 @@ Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From lev
 Detailed rules and design are in `Assets/_Project/Docs/`.
 
 ## Asset credits
-[Name, author, link, licence. If there are none, write "No external assets".]
+- Sound effects: Kenney, "Interface Sounds", "Impact Sounds" and "Digital Audio", https://kenney.nl/assets, CC0 1.0. File list in `Assets/_Project/Resources/Audio/Sfx/SOURCES.md`.

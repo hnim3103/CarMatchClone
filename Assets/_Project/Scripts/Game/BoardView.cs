@@ -7,6 +7,7 @@ using UnityEngine;
 namespace CarMatch.Game {
     public sealed class BoardView : MonoBehaviour {
         public event Action<int> CarArrived;
+        public event Action TriplePopped;
 
         readonly Dictionary<Garage, TextMesh> _counts = new Dictionary<Garage, TextMesh>();
         GameState _state;
@@ -166,6 +167,7 @@ namespace CarMatch.Game {
             }
             yield return new WaitUntil(() => ids.TrueForAll(id => _cars[id].DriveLeft == 0));
 
+            TriplePopped?.Invoke();
             foreach (int id in ids) {
                 _cars[id].Pop();
             }

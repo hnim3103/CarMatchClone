@@ -26,6 +26,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V5.5 view fixes | Claude | Fixed what the user found in Play: hid waiting-row slots, tilted the camera, centred cars (measured from a screenshot), reworked the triple animation | The user saw a third car "go to the end": the pair vanished before it landed. The user then described the push, merge, pop order |
 | Visual plan | Codex | Wrote `07_VISUAL_PLAN.md` from Claude's spec and Claude's scan of the user's Asset Store downloads | Claude flagged that Asset Store files cannot go into the public repo; the plan leaves the licence choice to the user |
 | V5.5 road and result fixes | Claude | Cars follow Core's shortest road to the exit (new `CarLeftGrid` event, 2 tests); result panel waits for `BoardView.IsBusy` | The user saw cars slide straight through the grid and the result panel cover the last merge, and asked for a rule so future animations cannot repeat it |
+| V6 sound effects | Claude | Wrote the sound plan, generated 18 takes with ElevenLabs (prompts in `08_SFX_PLAN.md`), wrote `SfxPlayer` and the mute button | The user asked for ElevenLabs sounds; the free plan's per-minute limit stopped 3 of them, which were retried one at a time |
 | V5.6 menu | Codex | Extended the scene generator with a gradient title menu and a Play button that opens Game | |
 | V6 car model | Codex | Scripted an original toy car, five headlight expressions and Blender previews for visual approval | |
 | V6 car integration | Codex | Enlarged the phone-size face and connected the car model and five expressions to board events | |
@@ -39,3 +40,4 @@ These really happened. Pick the relevant ones, put them in your own words, and d
 - The AI made levels with up to 10 colours. You limited each level to 5.
 - The AI set difficulty targets by estimate. You asked for a formula.
 - The first version had a bug: a double tap in front of a garage took a car the player had not seen yet.
+| V6 sounds swap | Claude | Replaced the ElevenLabs takes with Kenney CC0 clips picked by name per event, listed in `SOURCES.md` | The user found the generated sounds poor; picks were made without listening, so the user judges them in Play |
