@@ -15,6 +15,9 @@ namespace CarMatch.Tests {
     public sealed class MergeStressTests : InputTestFixture {
         const int FrameLimit = 1500;
         const int PictureLimit = 300;
+        // Spread routine merge captures over all 15 runs instead of spending them on the first levels.
+        const int RunPictureLimit = 20;
+        int _runPictures;
         const string ProgressKey = "carmatch.progress.v1";
         const string MuteKey = "carmatch.sound.v1";
         readonly WaitForEndOfFrame _rendered = new WaitForEndOfFrame();
@@ -111,6 +114,7 @@ namespace CarMatch.Tests {
                 foreach (int interval in new[] { 1, 3, 6 }) {
                     _interval = interval;
                     _game.StartLevel(level);
+                    _runPictures = 0;
                     GameState state = _game.State;
                     int taken = 0;
                     int merges = 0;
@@ -284,8 +288,9 @@ namespace CarMatch.Tests {
         }
 
         void SavePictures(bool routine) {
-            if (routine && _pictures + _captures.Count < PictureLimit) {
+            if (routine && _runPictures < RunPictureLimit && _pictures + _captures.Count < PictureLimit) {
                 _captures.Add("");
+                _runPictures++;
             }
             if (_captures.Count == 0) {
                 return;

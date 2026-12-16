@@ -27,6 +27,15 @@ namespace CarMatch.Game {
         // Core removes a triple at once, but on screen it stays until the pop, so later taps must not park on it.
         readonly Dictionary<int, int> _traySlot = new Dictionary<int, int>();
         readonly Dictionary<int, int> _heldSlot = new Dictionary<int, int>();
+        // When the tray has no room beside a merge, a newcomer waits in the lane until the merges running when it
+        // was taken have popped; that is the only case where a car stops.
+        int _mergeToken;
+        readonly HashSet<int> _activeMerges = new HashSet<int>();
+        readonly Dictionary<int, HashSet<int>> _heldBy = new Dictionary<int, HashSet<int>>();
+        bool _trayCrowded;
+        // A moving car keeps this distance behind a moving car ahead of it going the same way.
+        const float FollowGap = 0.9f;
+        const float FollowWidth = 0.5f;
 
         internal IReadOnlyList<CarView> Cars => _cars;
         internal IReadOnlyCollection<int> MergingIds => _mergingIds;
@@ -95,6 +104,8 @@ namespace CarMatch.Game {
             _mergingIds.Clear();
             _traySlot.Clear();
             _heldSlot.Clear();
+            _activeMerges.Clear();
+            _heldBy.Clear();
             if (_state != null) {
                 _state.CarLeftGrid -= OnCarLeftGrid;
                 _state.CarTaken -= OnCarTaken;
@@ -195,9 +206,13 @@ namespace CarMatch.Game {
             for (int i = 0; i < tray.Cars.Count; i++) {
                 int id = tray.Cars[i];
                 if (id == car && (id == _roadCar || _waiting.Contains(id))) {
+                    if (_trayCrowded) {
+                        _heldBy[id] = new HashSet<int>(_activeMerges);
+                        _cars[id].HoldAtLane(true);
+                    }
                     _cars[id].DriveToSlot(_road, _trayTargets[id]);
                 }
-                else {
+                else if (!_trayCrowded || id == car) {
                     _cars[id].Drive(_trayTargets[id]);
                 }
             }
@@ -221,6 +236,8 @@ namespace CarMatch.Game {
         IEnumerator Merge(List<int> ids) {
             _merging++;
             _mergingIds.UnionWith(ids);
+            int token = ++_mergeToken;
+            _activeMerges.Add(token);
             foreach (int id in ids) {
                 if (_traySlot.TryGetValue(id, out int slot)) {
                     _heldSlot[id] = slot;
@@ -250,26 +267,46 @@ namespace CarMatch.Game {
                 _traySlot.Remove(id);
             }
             _merging--;
+            _activeMerges.Remove(token);
             PositionTray(false);
+            ReleaseHeld(token);
         }
 
-        // Tray cars keep Core's order but skip slots held by a merge still on screen.
+        void ReleaseHeld(int token) {
+            var released = new List<int>();
+            foreach (KeyValuePair<int, HashSet<int>> held in _heldBy) {
+                held.Value.Remove(token);
+                if (held.Value.Count == 0) {
+                    released.Add(held.Key);
+                }
+            }
+            foreach (int id in released) {
+                _heldBy.Remove(id);
+                _cars[id].Drive(_trayTargets[id]);
+                _cars[id].HoldAtLane(false);
+            }
+        }
+
+        // Tray cars keep Core's order but skip slots held by a merge still on screen. If they do not fit beside
+        // those slots the tray is crowded: every car gets its slot after the pop, and parked cars wait for it.
         void AssignTraySlots() {
             IReadOnlyList<int> cars = _state.Tray.Cars;
             int size = _state.Tray.Size;
-            var held = new HashSet<int>();
-            // shortcut: if the cars would not fit beside the held slots they share them with the vanishing trio.
-            if (cars.Count + _heldSlot.Count <= size) {
-                held.UnionWith(_heldSlot.Values);
-            }
+            _trayCrowded = _heldSlot.Count > 0 && cars.Count + _heldSlot.Count > size;
             int next = 0;
-            foreach (int id in cars) {
+            for (int i = 0; i < cars.Count; i++) {
+                int id = cars[i];
                 if (_heldSlot.TryGetValue(id, out int kept)) {
                     _traySlot[id] = kept;
                     continue;
                 }
-                while (held.Contains(next)) {
-                    next++;
+                if (_trayCrowded) {
+                    next = i;
+                }
+                else {
+                    while (_heldSlot.ContainsValue(next)) {
+                        next++;
+                    }
                 }
                 _traySlot[id] = next;
                 _trayTargets[id] = Layout.Slot(size, next, Layout.TrayY);
@@ -279,6 +316,9 @@ namespace CarMatch.Game {
 
         void PositionTray(bool instant) {
             AssignTraySlots();
+            if (_trayCrowded) {
+                return;
+            }
             foreach (int id in _state.Tray.Cars) {
                 Position(id, _trayTargets[id], instant);
                 _cars[id].SetParkedFaceVisible(true);
@@ -371,6 +411,35 @@ namespace CarMatch.Game {
             if (_state != null) {
                 EnsureCameraFit();
                 UpdateWarning();
+                UpdateTraffic();
+            }
+        }
+
+        // Cars leaving one after another share the same column and lane; each queues behind the one ahead
+        // instead of driving through it. Legs are straight lines, so only a car on the same heading counts and two cars never wait on each other.
+        void UpdateTraffic() {
+            foreach (CarView car in _cars) {
+                Vector3 direction = car.MoveDirection;
+                bool yielding = false;
+                if (car.Moving && direction != Vector3.zero) {
+                    Vector3 at = car.transform.localPosition;
+                    foreach (CarView other in _cars) {
+                        if (other == car || !other.Moving || _mergingIds.Contains(other.Id)) {
+                            continue;
+                        }
+                        Vector3 offset = other.transform.localPosition - at;
+                        float ahead = Vector3.Dot(offset, direction);
+                        if (ahead <= 0 || ahead > FollowGap || (offset - direction * ahead).magnitude > FollowWidth) {
+                            continue;
+                        }
+                        // A car holding in the lane is passed, not queued behind: the car behind may be the one its merge waits for.
+                        if (Vector3.Dot(other.MoveDirection, direction) > 0.9f) {
+                            yielding = true;
+                            break;
+                        }
+                    }
+                }
+                car.Yielding = yielding;
             }
         }
 
