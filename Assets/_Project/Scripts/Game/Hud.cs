@@ -8,8 +8,12 @@ namespace CarMatch.Game {
         public event Action RetryPressed;
         public event Action NextPressed;
         public event Action StartOverPressed;
+        public event Action MutePressed;
+        // Any panel or menu button, so the controller can play one click sound for all of them.
+        public event Action ButtonClicked;
 
         static readonly Rect StartButton = new Rect(402, 10, 124, 46);
+        static readonly Rect MuteButton = new Rect(402, 62, 124, 40);
         static readonly Rect Panel = new Rect(64, 365, 412, 200);
         static readonly string[] Names = { "Undo", "Shuffle", "+ Slot", "Magnet" };
         readonly int[] _uses = new int[Names.Length];
@@ -19,12 +23,15 @@ namespace CarMatch.Game {
         bool _result;
         bool _won;
         bool _confirm;
+        bool _muted;
         Booster? _reward;
         Booster _shaking;
         float _shakeUntil;
         GUIStyle _button;
         GUIStyle _heading;
         GUIStyle _small;
+
+        public void SetMuted(bool muted) => _muted = muted;
 
         public void ShowLevel(int levelId, int levelCount) {
             _level = $"Level {levelId}";
@@ -60,7 +67,7 @@ namespace CarMatch.Game {
 
         public bool Contains(Vector2 screenPos) {
             Vector2 gui = (new Vector2(screenPos.x, Screen.height - screenPos.y) - Layout.Margin) / Layout.Scale;
-            if (_confirm || (_result && Panel.Contains(gui)) || StartButton.Contains(gui)) {
+            if (_confirm || (_result && Panel.Contains(gui)) || StartButton.Contains(gui) || MuteButton.Contains(gui)) {
                 return true;
             }
             for (int i = 0; i < Names.Length; i++) {
@@ -87,6 +94,11 @@ namespace CarMatch.Game {
             GUI.Label(new Rect(12, 8, 160, 50), _level, _heading);
             if (GUI.Button(StartButton, "Start over", _small)) {
                 _confirm = true;
+                ButtonClicked?.Invoke();
+            }
+            if (GUI.Button(MuteButton, _muted ? "Sound off" : "Sound on", _small)) {
+                MutePressed?.Invoke();
+                ButtonClicked?.Invoke();
             }
             for (int i = 0; i < Names.Length; i++) {
                 GUI.enabled = enabled && _available[i] && !_result && !_confirm;
@@ -110,8 +122,10 @@ namespace CarMatch.Game {
                 GUI.Label(title, "Reset all progress?", _heading);
                 if (GUI.Button(left, "Cancel", _button)) {
                     _confirm = false;
+                    ButtonClicked?.Invoke();
                 }
                 if (GUI.Button(right, "Start over", _button)) {
+                    ButtonClicked?.Invoke();
                     StartOverPressed?.Invoke();
                 }
                 return;
@@ -122,9 +136,11 @@ namespace CarMatch.Game {
                 GUI.Label(new Rect(72, 434, 396, 45), $"+1 {Names[(int)_reward.Value]}", _heading);
             }
             if (GUI.Button(_won ? left : new Rect(186, 492, 168, 52), "Retry", _button)) {
+                ButtonClicked?.Invoke();
                 RetryPressed?.Invoke();
             }
             if (_won && GUI.Button(right, "Next", _button)) {
+                ButtonClicked?.Invoke();
                 NextPressed?.Invoke();
             }
         }

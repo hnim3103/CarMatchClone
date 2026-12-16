@@ -25,6 +25,7 @@ namespace CarMatch.Game {
         float _lockedUntil;
         // Win/loss is decided and saved at once, but shown only after the board's last animation ends.
         bool? _pendingWin;
+        SfxPlayer _sfx;
         Booster? _pendingReward;
 
         void Start() {
@@ -37,6 +38,14 @@ namespace CarMatch.Game {
             _hud.RetryPressed += () => StartLevel(_levelIndex);
             _hud.NextPressed += () => StartLevel((_levelIndex + 1) % _levels.Count);
             _hud.StartOverPressed += StartOver;
+            _sfx = gameObject.AddComponent<SfxPlayer>();
+            _sfx.Attach(_view);
+            _hud.ButtonClicked += () => _sfx.Play(Sfx.Button);
+            _hud.MutePressed += () => {
+                _sfx.ToggleMute();
+                _hud.SetMuted(_sfx.Muted);
+            };
+            _hud.SetMuted(_sfx.Muted);
 
             if (_levels.Count == 0) {
                 Debug.LogError("No valid level in Resources/Levels.");
@@ -89,6 +98,7 @@ namespace CarMatch.Game {
             _pendingWin = null;
 
             _view.Show(_state);
+            _sfx.Watch(_state);
             _hud.ShowLevel(file.id, _levels.Count);
             RefreshHud();
         }
@@ -96,6 +106,7 @@ namespace CarMatch.Game {
         void Update() {
             if (_pendingWin.HasValue && !_view.IsBusy) {
                 _hud.ShowResult(_pendingWin.Value, _pendingReward);
+                _sfx.Play(_pendingWin.Value ? Sfx.Win : Sfx.Lose);
                 _pendingWin = null;
             }
 
@@ -147,10 +158,17 @@ namespace CarMatch.Game {
 
             if (!ran) {
                 _hud.Shake(booster); // decision 10: nothing changed, so no use is spent
+                _sfx.Play(Sfx.Nope);
                 return;
             }
 
             // Rule 7: saved the moment it is used, so a reload does not give it back (T2).
+            _sfx.Play(booster switch {
+                Booster.Undo => Sfx.Undo,
+                Booster.Shuffle => Sfx.Shuffle,
+                Booster.AddSlot => Sfx.AddSlot,
+                _ => Sfx.Magnet,
+            });
             _progress.Spend(booster);
             ProgressStore.Save(_progress);
             _lockedUntil = Time.time + BoosterLockSeconds;
