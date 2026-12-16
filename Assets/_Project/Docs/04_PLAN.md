@@ -57,7 +57,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** levels 1–5 can be played in the Editor, won and lost, with all 4 boosters.
 
 ## V5.6. Menu (added 16 Dec, decision 27; details in `07_VISUAL_PLAN.md` §3)
-- [ ] `Menu.unity`: background gradient, title, one Play button (uGUI + TMP) that opens `Game.unity`; build order Menu (0), Game (1); `SceneSetup` can re-create both scenes.
+- [x] `Menu.unity`: background gradient, title, one Play button (uGUI + TMP) that opens `Game.unity`; build order Menu (0), Game (1); `SceneSetup` can re-create both scenes. Tested by the user in Play on 16 Dec.
 
 **Done when:** Play from Menu at 9:16 opens the saved level; Play straight from Game still works; the Console stays clear.
 
