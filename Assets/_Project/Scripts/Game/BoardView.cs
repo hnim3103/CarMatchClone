@@ -177,6 +177,22 @@ namespace CarMatch.Game {
 
         public void Sync() => Refresh(false);
 
+        // True while anything on the board still moves. Screens that end a level wait for this, so any new
+        // animation must keep it true until it finishes (see 02_ARCHITECTURE.md).
+        public bool IsBusy {
+            get {
+                if (_merging > 0) {
+                    return true;
+                }
+                foreach (CarView car in _cars) {
+                    if (car.IsBusy) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
         void Refresh(bool instant) {
             Board board = _state.Board;
             for (int y = 0; y < board.Rows; y++) {

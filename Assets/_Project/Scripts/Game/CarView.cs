@@ -84,6 +84,8 @@ namespace CarMatch.Game {
             _shakeLeft = 0;
         }
 
+        internal bool IsBusy => gameObject.activeSelf && (_driveLeft > 0 || _route.Count > 0 || _popLeft > 0 || _shakeLeft > 0);
+
         internal void Pop() => _popLeft = PopTime;
         internal void Shake() => _shakeLeft = ShakeTime;
 

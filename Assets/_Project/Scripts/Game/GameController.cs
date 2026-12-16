@@ -23,6 +23,9 @@ namespace CarMatch.Game {
         Hud _hud;
         int _levelIndex;
         float _lockedUntil;
+        // Win/loss is decided and saved at once, but shown only after the board's last animation ends.
+        bool? _pendingWin;
+        Booster? _pendingReward;
 
         void Start() {
             LoadLevelFiles();
@@ -83,6 +86,7 @@ namespace CarMatch.Game {
             _state.Lost += OnLost;
             _parking.Clear();
             _lockedUntil = 0;
+            _pendingWin = null;
 
             _view.Show(_state);
             _hud.ShowLevel(file.id, _levels.Count);
@@ -90,6 +94,11 @@ namespace CarMatch.Game {
         }
 
         void Update() {
+            if (_pendingWin.HasValue && !_view.IsBusy) {
+                _hud.ShowResult(_pendingWin.Value, _pendingReward);
+                _pendingWin = null;
+            }
+
             if (_state == null || _state.IsLost || _state.IsWon || Time.time < _lockedUntil) {
                 return;
             }
@@ -173,13 +182,13 @@ namespace CarMatch.Game {
         void OnWon() {
             Booster? reward = _progress.RecordWin(_levels[_levelIndex].id);
             ProgressStore.Save(_progress);
-            _hud.ShowResult(true, reward);
+            (_pendingWin, _pendingReward) = (true, reward);
         }
 
         void OnLost() {
             Booster? gift = _progress.RecordLoss();
             ProgressStore.Save(_progress);
-            _hud.ShowResult(false, gift);
+            (_pendingWin, _pendingReward) = (false, gift);
         }
 
         void StartOver() {
