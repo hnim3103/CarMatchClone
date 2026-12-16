@@ -17,10 +17,33 @@ namespace CarMatch.Game {
         CarView[] _cars;
         Vector3[] _trayTargets;
         MeshRenderer _lastSlot;
+        Material _boardMaterial;
+        MaterialPropertyBlock _tint;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        bool _warningLit;
         int _merging;
         readonly HashSet<int> _waiting = new HashSet<int>();
         int _roadCar = Board.NoCar;
         readonly List<Vector3> _road = new List<Vector3>();
+
+        void Awake() {
+            _boardMaterial = Resources.Load<Material>("Visuals/Board");
+            _tint = new MaterialPropertyBlock();
+            Light key = RenderSettings.sun;
+            if (key == null) {
+                key = FindAnyObjectByType<Light>();
+            }
+            if (key == null) {
+                key = new GameObject("Board key light").AddComponent<Light>();
+                key.transform.SetParent(transform, false);
+                key.type = LightType.Directional;
+            }
+            key.transform.rotation = Quaternion.LookRotation(new Vector3(-0.4f, 0.5f, -1f));
+            key.color = Art.KeyLight;
+            key.intensity = 1f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Art.AmbientFill;
+        }
 
         public void Show(GameState state) {
             ClearLevel();
@@ -32,7 +55,8 @@ namespace CarMatch.Game {
             _root.rotation = Layout.LevelRotation;
 
             BuildBoard();
-            _lastSlot = BuildSlots(state.Tray.Size, Layout.TrayY, Art.Tray);
+            _lastSlot = BuildSlots(state.Tray.Size);
+            _warningLit = false;
             // The waiting row has no drawn slots: cars just park under the tray.
             _cars = new CarView[state.CarTotal];
             _trayTargets = new Vector3[state.CarTotal];
@@ -71,15 +95,22 @@ namespace CarMatch.Game {
             _waiting.Clear();
         }
 
-        GameObject Box(string label, Vector3 point, Vector3 size, Color colour) {
+        MeshRenderer Box(string label, Transform parent, Vector3 point, Vector3 size, Color colour) {
             GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = label;
-            box.transform.SetParent(_root, false);
+            box.transform.SetParent(parent, false);
             box.transform.localPosition = point;
             box.transform.localScale = size;
             Destroy(box.GetComponent<Collider>());
-            box.GetComponent<MeshRenderer>().sharedMaterial = Art.Make(colour);
-            return box;
+            MeshRenderer renderer = box.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = _boardMaterial;
+            Tint(renderer, colour);
+            return renderer;
+        }
+
+        void Tint(MeshRenderer renderer, Color colour) {
+            _tint.SetColor(BaseColor, colour);
+            renderer.SetPropertyBlock(_tint);
         }
 
         void BuildBoard() {
@@ -87,36 +118,56 @@ namespace CarMatch.Game {
             for (int y = 0; y < board.Rows; y++) {
                 for (int x = 0; x < board.Columns; x++) {
                     CellKind kind = board.KindAt(x, y);
-                    Color colour = kind switch {
-                        CellKind.Wall => Art.Wall,
-                        CellKind.Garage => Art.Garage,
-                        _ => Art.Road,
-                    };
-                    Box(kind.ToString(), Layout.Cell(board, x, y) + Vector3.forward * 0.3f,
-                        new Vector3(0.96f, 0.96f, 0.18f), colour);
+                    Vector3 cell = Layout.Cell(board, x, y);
+                    if (kind == CellKind.Road) {
+                        Box("Road", _root, cell + Vector3.forward * 0.25f, new Vector3(0.96f, 0.96f, 0.08f), Art.Road);
+                    }
+                    else if (kind == CellKind.Wall) {
+                        Box("Wall", _root, cell + Vector3.forward * 0.12f, new Vector3(0.92f, 0.92f, 0.34f), Art.Wall);
+                        Box("Wall cap", _root, cell + Vector3.back * 0.08f, new Vector3(0.96f, 0.96f, 0.06f), Art.WallEdge);
+                    }
                 }
             }
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             foreach (Garage garage in _state.Garages) {
-                var label = new GameObject("Garage count");
-                label.transform.SetParent(_root, false);
-                label.transform.localPosition = Layout.Cell(board, garage.X, garage.Y);
-                TextMesh count = label.AddComponent<TextMesh>();
-                count.font = font;
-                count.fontSize = 64;
-                count.characterSize = 0.08f;
-                count.anchor = TextAnchor.MiddleCenter;
-                label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-                _counts.Add(garage, count);
+                BuildGarage(board, garage, font);
             }
         }
 
-        MeshRenderer BuildSlots(int size, float y, Color colour) {
+        void BuildGarage(Board board, Garage garage, Font font) {
+            Transform shell = new GameObject("Garage").transform;
+            shell.SetParent(_root, false);
+            shell.localPosition = Layout.Cell(board, garage.X, garage.Y);
+            Vector3 exit = Layout.Cell(board, garage.FrontX, garage.FrontY) - shell.localPosition;
+            shell.localRotation = Quaternion.AngleAxis(Vector3.SignedAngle(Vector3.down, exit, Vector3.forward), Vector3.forward);
+            // Set back the roof so the dark threshold marks the exit even when the door faces away.
+            Box("Threshold", shell, new Vector3(0, 0, 0.25f), new Vector3(0.94f, 0.96f, 0.08f), Art.Opening);
+            Box("Back", shell, new Vector3(0, 0.42f, 0.01f), new Vector3(0.94f, 0.12f, 0.40f), Art.Garage);
+            for (int side = -1; side <= 1; side += 2) {
+                Box("Jamb", shell, new Vector3(side * 0.42f, -0.06f, 0.01f), new Vector3(0.10f, 0.84f, 0.40f), Art.Garage);
+            }
+            Box("Roof and lintel", shell, new Vector3(0, 0.21f, -0.24f), new Vector3(0.94f, 0.54f, 0.10f), Art.Garage);
+
+            Transform label = new GameObject("Garage count").transform;
+            label.SetParent(shell, false);
+            label.localPosition = new Vector3(0, 0.18f, -0.39f);
+            label.rotation = _camera.transform.rotation;
+            TextMesh count = label.gameObject.AddComponent<TextMesh>();
+            count.font = font;
+            count.fontSize = 64;
+            count.characterSize = 0.075f;
+            count.anchor = TextAnchor.MiddleCenter;
+            count.color = Art.Count;
+            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            _counts.Add(garage, count);
+        }
+
+        MeshRenderer BuildSlots(int size) {
             MeshRenderer last = null;
             for (int i = 0; i < size; i++) {
-                Vector3 point = Layout.Slot(size, i, y) + Vector3.forward * 0.3f;
-                GameObject box = Box("Slot", point, new Vector3(0.96f, 0.96f, 0.12f), colour);
-                last = box.GetComponent<MeshRenderer>();
+                Vector3 point = Layout.Slot(size, i, Layout.TrayY);
+                Box("Pad rim", _root, point + Vector3.forward * 0.32f, new Vector3(0.96f, 0.96f, 0.14f), Art.TrayRim);
+                last = Box("Pad inset", _root, point + Vector3.forward * 0.24f, new Vector3(0.84f, 0.84f, 0.02f), Art.Tray);
             }
             return last;
         }
@@ -272,9 +323,9 @@ namespace CarMatch.Game {
 
         void UpdateWarning() {
             bool warn = _state.Tray.Cars.Count == _state.Tray.Size - 1 && Mathf.Repeat(Time.time, 0.72f) < 0.36f;
-            Material material = Art.Make(warn ? Color.red : Art.Tray);
-            if (_lastSlot.sharedMaterial != material) {
-                _lastSlot.sharedMaterial = material;
+            if (warn != _warningLit) {
+                Tint(_lastSlot, warn ? Art.Warning : Art.Tray);
+                _warningLit = warn;
             }
         }
 
