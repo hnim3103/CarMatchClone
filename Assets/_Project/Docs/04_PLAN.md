@@ -44,7 +44,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 - [x] Settle question D in `06_DECISIONS.md` first.
 - [x] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`. Menu Car Match > Level Tool; compiled against Unity's DLLs, not yet clicked through in the Editor.
 - [x] Remake the 5 levels from the D table. Made with `Tools/LevelCli` (commands and seeds in its README); careless wins 100 / 88.8 / 71.9 / 42.1 / 16.9 %.
-- [ ] Add a temporary level 6 to prove no code change is needed, then delete it. Unblocked by V5.5.
+- [x] Add a temporary level 6 to prove no code change is needed, then delete it. Done 16 Dec with a temporary walled test level (id 0): it loaded and played in Play mode with no `.cs` change, then was deleted.
 
 **Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.
 
@@ -56,10 +56,18 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 
 **Done when:** levels 1–5 can be played in the Editor, won and lost, with all 4 boosters.
 
+## V5.6. Menu (added 16 Dec, decision 27; details in `07_VISUAL_PLAN.md` §3)
+- [ ] `Menu.unity`: background gradient, title, one Play button (uGUI + TMP) that opens `Game.unity`; build order Menu (0), Game (1); `SceneSetup` can re-create both scenes.
+
+**Done when:** Play from Menu at 9:16 opens the saved level; Play straight from Game still works; the Console stays clear.
+
 ## V6. Playtest and feel (17 Dec)
 - [ ] At least 2 people who have never played. Record them in the table in `05_TEST_PLAN.md`.
 - [ ] Tune car speed, squash and match effects. Check on a real phone.
-- [ ] Only with time left: Blender models, and symbols on car roofs for colour-blind players.
+- [ ] **Cut line** (`07_VISUAL_PLAN.md` §9): everything below only with time left, in this order.
+- [ ] Own Blender car with headlight-eyes, grille-mouth and 5 expressions (`07_VISUAL_PLAN.md` §4, decision 28).
+- [ ] Board, garage and tray art, then HUD icons and panel (§5, §6).
+- [ ] Squash and triple particles (§7); symbols on car roofs for colour-blind players if testers confuse colours.
 
 **Done when:** real players feel the difficulty rise, and win level 1 without instructions.
 
