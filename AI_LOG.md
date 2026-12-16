@@ -25,6 +25,7 @@ Keep it to 5–15 lines. Fill in the last column yourself, with what really happ
 | V5.5 playable view | Codex | Implemented the board, car motion, HUD and WebGL haptics against GameController | |
 | V5.5 view fixes | Claude | Fixed what the user found in Play: hid waiting-row slots, tilted the camera, centred cars (measured from a screenshot), reworked the triple animation | The user saw a third car "go to the end": the pair vanished before it landed. The user then described the push, merge, pop order |
 | Visual plan | Codex | Wrote `07_VISUAL_PLAN.md` from Claude's spec and Claude's scan of the user's Asset Store downloads | Claude flagged that Asset Store files cannot go into the public repo; the plan leaves the licence choice to the user |
+| V5.5 road and result fixes | Claude | Cars follow Core's shortest road to the exit (new `CarLeftGrid` event, 2 tests); result panel waits for `BoardView.IsBusy` | The user saw cars slide straight through the grid and the result panel cover the last merge, and asked for a rule so future animations cannot repeat it |
 | V5.6 menu | Codex | Extended the scene generator with a gradient title menu and a Play button that opens Game | |
 
 ## Notes for the last column

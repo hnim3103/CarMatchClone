@@ -61,6 +61,8 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 
 **Events only for moments.** `GameState` raises plain C# events (`CarBlocked`, `CarTaken`, `TripleCleared`, `CarLeftGarage`, `Won`, `Lost`) for things a position change cannot show: a shake, a pop, the result panel. Positions still come from reading the state. The solver simply does not subscribe, so events cost it nothing.
 
+**Screens wait for the board.** Core decides a win or loss at once, and progress is saved at once, but the result panel opens only when `BoardView.IsBusy` is false (no car driving, merging, popping or shaking). Any new board animation must keep `IsBusy` true until it ends, so end screens never cover it.
+
 ## 4. What will be added
 | Part | Layer | Job |
 |---|---|---|
