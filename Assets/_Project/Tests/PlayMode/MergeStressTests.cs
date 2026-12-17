@@ -265,6 +265,11 @@ namespace CarMatch.Tests {
                             Violation("overlap", $"{Where(id)} {Where(other)}");
                         }
                     }
+                    // Bodies are 0.78 x 0.8: centres 0.55-0.72 apart still overlap on screen.
+                    else if (Mathf.Abs(relative.x) < 0.72f && Mathf.Abs(relative.y) < 0.72f
+                        && !PriorityPass(car, view.Cars[other]) && !PriorityPass(view.Cars[other], car)) {
+                        Violation("body", $"{Where(id)} {Where(other)}");
+                    }
                 }
                 _visibleCars.Add(id);
             }
