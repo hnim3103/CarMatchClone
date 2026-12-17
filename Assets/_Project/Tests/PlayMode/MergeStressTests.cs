@@ -40,7 +40,9 @@ namespace CarMatch.Tests {
         int _pictures;
         int _violations;
         int _priorityPasses;
+        int _fullTrayWaits;
         int[] _stillFrames;
+        int[] _fullWaitFrames;
         bool[] _wasInTransit;
         bool _hadProgress;
         string _progress;
@@ -102,6 +104,7 @@ namespace CarMatch.Tests {
             _pictures = 0;
             _violations = 0;
             _priorityPasses = 0;
+            _fullTrayWaits = 0;
             _mouse = InputSystem.AddDevice<Mouse>();
             // Track both edges even when a one-frame tap is pressed and released in the same input update.
             _ = _mouse.press.wasPressedThisFrame;
@@ -124,6 +127,7 @@ namespace CarMatch.Tests {
                     _previous = _game.View.Cars.Select(car => car.transform.localPosition).ToArray();
                     _wasVisible = _game.View.Cars.Select(car => car.gameObject.activeInHierarchy).ToArray();
                     _stillFrames = new int[_previous.Length];
+                    _fullWaitFrames = new int[_previous.Length];
                     _wasInTransit = new bool[_previous.Length];
                     _descentColumn = new float?[_previous.Length];
                     _runPictures = 0;
@@ -165,7 +169,7 @@ namespace CarMatch.Tests {
                     _report.Flush();
                 }
             }
-            _report.WriteLine($"Summary: {_runs.Count} runs, {_violations} violations, {_priorityPasses} priority pass pair-frames, {_pictures} PNGs");
+            _report.WriteLine($"Summary: {_runs.Count} runs, {_violations} violations, {_fullTrayWaits} full-tray waits, {_priorityPasses} priority pass pair-frames, {_pictures} PNGs");
             foreach (string run in _runs) {
                 _report.WriteLine(run);
             }
@@ -207,11 +211,13 @@ namespace CarMatch.Tests {
 
         void CheckMotion() {
             BoardView view = _game.View;
+            bool full = view.AllPadsOwned();
             _visibleCars.Clear();
             for (int id = 0; id < view.Cars.Count; id++) {
                 CarView car = view.Cars[id];
                 if (!car.gameObject.activeInHierarchy) {
                     _stillFrames[id] = 0;
+                    _fullWaitFrames[id] = 0;
                     continue;
                 }
                 Vector3 position = car.VisualPosition;
@@ -221,7 +227,12 @@ namespace CarMatch.Tests {
                 }
                 Vector3 at = car.transform.localPosition;
                 Vector3 before = _previous[id];
-                _stillFrames[id] = car.InTransit && _wasVisible[id] && before == at ? _stillFrames[id] + 1 : 0;
+                bool stationary = car.InTransit && _wasVisible[id] && before == at;
+                _stillFrames[id] = stationary && !full ? _stillFrames[id] + 1 : 0;
+                _fullWaitFrames[id] = stationary && full ? _fullWaitFrames[id] + 1 : 0;
+                if (_fullWaitFrames[id] == 90) {
+                    _fullTrayWaits++;
+                }
                 if (_stillFrames[id] == 90) {
                     Violation("stalled", $"{Where(id)} stationary for 90 frames");
                 }

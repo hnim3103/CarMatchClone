@@ -292,7 +292,9 @@ namespace CarMatch.Game {
             _target = to;
             _legTime = _driveLeft = time;
             Vector3 delta = to - _from;
-            _heading = Quaternion.AngleAxis(Mathf.Atan2(delta.x, -delta.y) * Mathf.Rad2Deg, Vector3.forward);
+            _heading = _from.y == Layout.TrayY && to.y == Layout.TrayY
+                ? Quaternion.identity
+                : Quaternion.AngleAxis(Mathf.Atan2(delta.x, -delta.y) * Mathf.Rad2Deg, Vector3.forward);
         }
 
         internal bool IsBusy => gameObject.activeSelf
@@ -310,7 +312,7 @@ namespace CarMatch.Game {
         internal float FrameTravel(float dt) => _driveLeft > 0
             ? Vector3.Distance(_from, _target) * Mathf.Min(dt, _driveLeft) / _legTime : 0;
 
-        internal void Advance(float dt, float travel) {
+        internal void Advance(float dt, float travel, float driveRate) {
             if (_blinkLeft > 0) {
                 _blinkLeft = Mathf.Max(0, _blinkLeft - dt);
                 _faceSprite.transform.localScale = _faceSize * (1f - _blinkLeft / BlinkTime);
@@ -332,12 +334,19 @@ namespace CarMatch.Game {
                 _turnHeading = _heading;
             }
             if (InTransit) {
-                _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _turnHeading, TurnSpeed * dt);
+                if (Descending && transform.localPosition.y == Layout.LaneY && travel > 0) {
+                    // Finish the turn on the lane boundary before starting the vertical drop.
+                    _visual.localRotation = _turnHeading;
+                }
+                else {
+                    _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _turnHeading, TurnSpeed * dt);
+                }
             }
             if (_driveLeft > 0 && travel > 0) {
-                float allowed = FrameTravel(dt);
-                float step = Mathf.Min(dt, _driveLeft) * Mathf.Min(1f, travel / allowed);
-                dt -= step;
+                float driveDt = dt * driveRate;
+                float allowed = FrameTravel(driveDt);
+                float step = Mathf.Min(driveDt, _driveLeft) * Mathf.Min(1f, travel / allowed);
+                dt -= step / driveRate;
                 _driveLeft -= step;
                 _movingTime += step;
                 Vector3 next = Vector3.Lerp(_target, _from, _driveLeft / _legTime);

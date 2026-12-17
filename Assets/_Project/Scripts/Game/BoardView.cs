@@ -45,6 +45,26 @@ namespace CarMatch.Game {
         internal bool IsMerging(int id) => _membership[id] != null;
         internal bool ConvergingTogether(int a, int b) => _membership[a] != null
             && _membership[a].Converging && _membership[a] == _membership[b];
+        internal bool AllPadsOwned() {
+            for (int pad = 0; pad < _state.Tray.Size; pad++) {
+                Vector3 point = Slot(pad);
+                bool owned = false;
+                foreach (int id in _order) {
+                    CarView car = _cars[id];
+                    if ((_membership[id]?.Pinned == true && _slots[id] == pad)
+                        || (car.Descending && car.LegEnd == point)
+                        || (!car.Incoming && car.transform.localPosition == point)) {
+                        owned = true;
+                        break;
+                    }
+                }
+                if (!owned) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         internal Vector3 TraySlotWorld(int index) => _root.TransformPoint(Layout.Slot(_state.Tray.Size, index, Layout.TrayY));
         internal Vector3 CellWorld(int x, int y) => _root.TransformPoint(Layout.Cell(_state.Board, x, y));
 
@@ -281,9 +301,24 @@ namespace CarMatch.Game {
                     int id = trio.Cars[i];
                     CarView car = _cars[id];
                     adjacent &= _slots[id] == first + i
-                        && (car.LegEnd.y != Layout.TrayY || car.LegEnd == Slot(first + i));
+                        && (!car.Descending || car.LegEnd == Slot(first + i));
                 }
                 if (adjacent) {
+                    // With only the departing group left, assemble it around a parked
+                    // member instead of sliding the whole tray back to pad zero.
+                    if (_order.Count == trio.Cars.Count && !trio.Cars.Exists(id => _cars[id].Descending)) {
+                        for (int i = 0; i < trio.Cars.Count; i++) {
+                            CarView car = _cars[trio.Cars[i]];
+                            if (!car.Incoming && car.transform.localPosition.y == Layout.TrayY) {
+                                int anchor = Mathf.RoundToInt(car.LegEnd.x - Slot(0).x);
+                                first = Mathf.Clamp(anchor - i, 0, _state.Tray.Size - trio.Cars.Count);
+                                break;
+                            }
+                        }
+                        for (int i = 0; i < trio.Cars.Count; i++) {
+                            _slots[trio.Cars[i]] = first + i;
+                        }
+                    }
                     trio.Pinned = true;
                 }
             }
@@ -507,7 +542,13 @@ namespace CarMatch.Game {
             EnsureCameraFit();
             UpdateWarning();
             PrepareTrayMoves();
-            UpdateTraffic(Time.deltaTime);
+            int incoming = 0;
+            foreach (int id in _arrivals) {
+                if (_cars[id].Incoming) {
+                    incoming++;
+                }
+            }
+            UpdateTraffic(Time.deltaTime, Mathf.Clamp(incoming - 1, 1, 10));
         }
 
         // Moving traffic only yields to earlier takes. On a single-width road the oldest
@@ -520,13 +561,19 @@ namespace CarMatch.Game {
             float right = Mathf.Max(from, to) + Clearance;
             foreach (CarView other in _cars) {
                 if (other.Id == id || !other.gameObject.activeSelf
-                    || (other.Incoming && !Older(other.Id, id))) {
+                    || (other.Incoming && !other.Descending)) {
                     continue;
                 }
                 Vector3 at = other.transform.localPosition;
-                Vector3 end = other.InTransit && !Older(other.Id, id) ? at : other.LegEnd;
+                Vector3 end = other.LegEnd;
                 if (Mathf.Min(at.y, end.y) > Layout.TrayY + Clearance
                     || Mathf.Max(at.y, end.y) < Layout.TrayY - Clearance) {
+                    continue;
+                }
+                // Neighbours sliding one pad in the same direction keep their spacing.
+                if (from != to && at.y == Layout.TrayY && end.y == Layout.TrayY
+                    && (end.x - at.x) * (to - from) > 0
+                    && (end.x - to) * Mathf.Sign(to - from) >= Clearance) {
                     continue;
                 }
                 if (Mathf.Max(at.x, end.x) > left && Mathf.Min(at.x, end.x) < right) {
@@ -590,23 +637,9 @@ namespace CarMatch.Game {
         }
 
         Vector3 ApproachTarget(int id) {
-            Trio trio = _membership[id];
-            if (trio != null) {
-                // More than one trayful can be in flight. Aim at this trio's column after older
-                // groups pop. Traffic admission keeps its approach clear of the releasing group.
-                int rank = 0;
-                foreach (int member in _order) {
-                    if (member == id) {
-                        break;
-                    }
-                    if (_membership[member] == null || _membership[member] == trio) {
-                        rank++;
-                    }
-                }
-                return Slot(Mathf.Min(rank, _state.Tray.Size - 1));
-            }
-            // The shoulders are outside both the outer descent columns and the board exits.
-            return new Vector3(ShoulderX(_cars[id].ExitX), Layout.LaneY, 0);
+            // Look past visible groups, including those whose pop has not completed.
+            int index = _order.IndexOf(id);
+            return Slot(Mathf.Min(index, _state.Tray.Size - 1));
         }
 
         float ShoulderX(float fromX) {
@@ -634,32 +667,6 @@ namespace CarMatch.Game {
             return true;
         }
 
-        bool BlocksLandingRoute(int id, float column) {
-            if (_slots[id] >= 0 || IsMerging(id)) {
-                return false;
-            }
-            foreach (int j in _arrivals) {
-                if (!Older(j, id) || !_cars[j].Incoming || (_slots[j] < 0 && !IsMerging(j))) {
-                    continue;
-                }
-                CarView other = _cars[j];
-                float goal = _slots[j] >= 0 ? Slot(_slots[j]).x : ApproachTarget(j).x;
-                // Earlier triples also need their approach after the next pop.
-                if (Mathf.Abs(column - goal) < Clearance - 0.0001f) {
-                    return true;
-                }
-                if (other.Incoming) {
-                    float entrance = other.transform.localPosition.y == Layout.LaneY
-                        ? other.transform.localPosition.x : other.ExitX;
-                    if (column > Mathf.Min(entrance, goal) - Clearance + 0.0001f
-                        && column < Mathf.Max(entrance, goal) + Clearance - 0.0001f) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
         bool CanEnterLane(CarView car) {
             LaneStretch(car.Id, car.ExitX, out float left, out float right);
             foreach (int id in _order) {
@@ -673,11 +680,15 @@ namespace CarMatch.Game {
                 if (other.Descending && !atLane) {
                     continue;
                 }
+                if (!committed && at.y - Layout.LaneY > right - left + 2 * Clearance
+                    && _slots[car.Id] >= 0 && ClearTrayPath(car.Id, _laneGoal[car.Id], _laneGoal[car.Id])
+                    && !CutsAcrossSlide(car.Id, _laneGoal[car.Id])) {
+                    continue;
+                }
                 LaneStretch(id, committed ? at.x : other.ExitX, out float otherLeft, out float otherRight);
                 bool staged = _slots[id] < 0 && !IsMerging(id) && at.y == Layout.LaneY && at.x == _laneGoal[id];
-                if (!staged && !other.Descending && _membership[id]?.Pinned != true) {
-                    // An unpinned destination can shift to either end during an insertion
-                    // or pop. Keep its potential landing columns clear of younger entrants.
+                if (!staged && !other.Descending && _membership[id]?.Pinned != true
+                    && (_slots[car.Id] < 0 || _slots[id] < 0)) {
                     otherLeft = Mathf.Min(otherLeft, Slot(0).x);
                     otherRight = Mathf.Max(otherRight, Slot(_state.Tray.Size - 1).x);
                 }
@@ -686,7 +697,7 @@ namespace CarMatch.Game {
                 }
                 // A follower can share an admitted pinned route when both drops preserve their order.
                 float sign = Mathf.Sign(_laneGoal[id] - at.x);
-                if (committed && _membership[id]?.Pinned == true
+                if (committed && _slots[id] >= 0 && _slots[car.Id] >= 0
                     && (at.x - car.ExitX) * sign >= Clearance && (_laneGoal[id] - _laneGoal[car.Id]) * sign >= Clearance
                     && (_laneGoal[car.Id] - car.ExitX) * sign >= 0) {
                     continue;
@@ -741,10 +752,10 @@ namespace CarMatch.Game {
             return travel;
         }
 
-        void UpdateTraffic(float dt) {
+        void UpdateTraffic(float dt, float driveRate) {
             foreach (CarView car in _cars) {
                 _positions[car.Id] = car.transform.localPosition;
-                _travel[car.Id] = car.FrameTravel(dt);
+                _travel[car.Id] = car.FrameTravel(dt * driveRate);
             }
             // Read every body from the same frame. Include the approved sweep of an earlier entrant
             // so perpendicular arrivals cannot both spend the same clearance on this frame.
@@ -758,7 +769,7 @@ namespace CarMatch.Game {
                 float travel = _yieldTurn[id] ? 0 : _travel[id];
                 if (car.ExitApproach && !NearLaneEntrance(car)) {
                     float margin = Mathf.Max(0, Mathf.Abs(at.y - Layout.LaneY) - Clearance);
-                    if (travel > margin && (BlocksLandingRoute(id, _laneGoal[id]) || !CanEnterLane(car))) {
+                    if (travel > margin && !CanEnterLane(car)) {
                         travel = margin;
                     }
                 }
@@ -805,7 +816,7 @@ namespace CarMatch.Game {
             }
             foreach (CarView car in _cars) {
                 if (car.gameObject.activeSelf) {
-                    car.Advance(dt, _travel[car.Id]);
+                    car.Advance(dt, _travel[car.Id], driveRate);
                 }
             }
         }
