@@ -38,6 +38,8 @@ namespace CarMatch.Game {
 
         internal bool Moving => gameObject.activeSelf && (_driveLeft > 0 || _holding);
         internal Vector3 MoveDirection => _driveLeft > 0 ? (_target - _from).normalized : Vector3.zero;
+        // On the grid road, the exit column or the lane; legs down into the tray and inside it never queue.
+        internal bool OnRoad => _driveLeft > 0 && _target.y >= Layout.LaneY - 0.01f;
         float _movingTime;
         float _settleLeft;
         Action<int> _arrived;
@@ -224,7 +226,8 @@ namespace CarMatch.Game {
             _laneDrive = false;
             _destination = target;
             BeginDrive();
-            StartLeg(target, DriveTime);
+            // Steady speed, one slot per DriveTime: a fixed time made long slides overtake the cars beside them.
+            StartLeg(target, DriveTime * Mathf.Max(1f, Vector3.Distance(transform.localPosition, target)));
         }
 
         internal void DriveToSlot(IReadOnlyList<Vector3> road, Vector3 slot) {
