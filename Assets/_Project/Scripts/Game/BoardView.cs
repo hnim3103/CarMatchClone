@@ -15,35 +15,39 @@ namespace CarMatch.Game {
         Camera _camera;
         Vector2Int _screenSize;
         CarView[] _cars;
-        Vector3[] _trayTargets;
+
         MeshRenderer _lastSlot;
         Material _boardMaterial;
         MaterialPropertyBlock _tint;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         bool _warningLit;
-        int _merging;
-        readonly HashSet<int> _mergingIds = new HashSet<int>();
-        // Tray slot shown for each car, and the slots still held by cars that are merging.
-        // Core removes a triple at once, but on screen it stays until the pop, so later taps must not park on it.
-        readonly Dictionary<int, int> _traySlot = new Dictionary<int, int>();
-        readonly Dictionary<int, int> _heldSlot = new Dictionary<int, int>();
-        // When the tray has no room beside a merge, a newcomer waits in the lane until the merges running when it
-        // was taken have popped; that is the only case where a car stops.
-        int _mergeToken;
-        readonly HashSet<int> _activeMerges = new HashSet<int>();
-        readonly Dictionary<int, HashSet<int>> _heldBy = new Dictionary<int, HashSet<int>>();
-        bool _trayCrowded;
-        // A moving car keeps this distance behind a moving car ahead of it going the same way.
-        const float FollowGap = 0.9f;
-        const float FollowWidth = 0.5f;
+        sealed class Trio {
+            internal readonly List<int> Cars;
+            internal bool Pinned;
+            internal bool Converging;
+
+            internal Trio(IReadOnlyList<int> cars) {
+                Cars = new List<int>(cars);
+            }
+        }
+
+        // Core insertion order with departing groups retained until their last visible frame.
+        readonly List<int> _order = new List<int>();
+        readonly List<int> _arrivals = new List<int>();
+        readonly List<Trio> _trios = new List<Trio>();
+        int[] _slots;
+        Trio[] _membership;
+        const float Clearance = 0.8f;
 
         internal IReadOnlyList<CarView> Cars => _cars;
-        internal IReadOnlyCollection<int> MergingIds => _mergingIds;
+        internal bool HasMerges => _trios.Count > 0;
+        internal bool IsMerging(int id) => _membership[id] != null;
+        internal bool ConvergingTogether(int a, int b) => _membership[a] != null
+            && _membership[a].Converging && _membership[a] == _membership[b];
         internal Vector3 TraySlotWorld(int index) => _root.TransformPoint(Layout.Slot(_state.Tray.Size, index, Layout.TrayY));
         internal Vector3 CellWorld(int x, int y) => _root.TransformPoint(Layout.Cell(_state.Board, x, y));
 
-        readonly HashSet<int> _waiting = new HashSet<int>();
-        int _roadCar = Board.NoCar;
+        readonly HashSet<int> _garageExits = new HashSet<int>();
         readonly List<Vector3> _road = new List<Vector3>();
 
         void Awake() {
@@ -79,7 +83,13 @@ namespace CarMatch.Game {
             _warningLit = false;
             // The waiting row has no drawn slots: cars just park under the tray.
             _cars = new CarView[state.CarTotal];
-            _trayTargets = new Vector3[state.CarTotal];
+            _slots = new int[state.CarTotal];
+            Array.Fill(_slots, -1);
+            _membership = new Trio[state.CarTotal];
+            _entering = new bool[state.CarTotal];
+            _laneGoal = new float[state.CarTotal];
+            _travel = new float[state.CarTotal];
+            _positions = new Vector3[state.CarTotal];
             for (int id = 0; id < _cars.Length; id++) {
                 var root = new GameObject($"Car {id}");
                 root.transform.SetParent(_root, false);
@@ -89,24 +99,29 @@ namespace CarMatch.Game {
                 _cars[id] = car;
             }
 
+            _state.CarLeftGarage += OnGarageExit;
             _state.CarLeftGrid += OnCarLeftGrid;
             _state.CarTaken += OnCarTaken;
             _state.TripleCleared += OnTriple;
             Refresh(true);
         }
 
-        void OnArrival(int id) => CarArrived?.Invoke(id);
+        void OnGarageExit(Garage garage, int id) => _garageExits.Add(id);
+
+        void OnArrival(int id) {
+            _garageExits.Remove(id);
+            CarArrived?.Invoke(id);
+        }
         void OnDestroy() => ClearLevel();
 
         void ClearLevel() {
             StopAllCoroutines();
-            _merging = 0;
-            _mergingIds.Clear();
-            _traySlot.Clear();
-            _heldSlot.Clear();
-            _activeMerges.Clear();
-            _heldBy.Clear();
+            _order.Clear();
+            _arrivals.Clear();
+            _trios.Clear();
+            _garageExits.Clear();
             if (_state != null) {
+                _state.CarLeftGarage -= OnGarageExit;
                 _state.CarLeftGrid -= OnCarLeftGrid;
                 _state.CarTaken -= OnCarTaken;
                 _state.TripleCleared -= OnTriple;
@@ -117,7 +132,6 @@ namespace CarMatch.Game {
                 Destroy(_root.gameObject);
             }
             _counts.Clear();
-            _waiting.Clear();
         }
 
         MeshRenderer Box(string label, Transform parent, Vector3 point, Vector3 size, Color colour) {
@@ -201,23 +215,23 @@ namespace CarMatch.Game {
         // and the cars on its right are pushed over to make room.
         void OnCarTaken(int car, int slot) {
             _cars[car].SetParkedFaceVisible(true);
-            Tray tray = _state.Tray;
-            AssignTraySlots(car);
-            for (int i = 0; i < tray.Cars.Count; i++) {
-                int id = tray.Cars[i];
-                if (id == car && (id == _roadCar || _waiting.Contains(id))) {
-                    if (_trayCrowded) {
-                        _heldBy[id] = new HashSet<int>(_activeMerges);
-                        _cars[id].HoldAtLane(true);
-                    }
-                    _cars[id].DriveToSlot(_road, _trayTargets[id]);
-                }
-                else if (!_trayCrowded || id == car) {
-                    _cars[id].Drive(_trayTargets[id]);
-                }
+            IReadOnlyList<int> live = _state.Tray.Cars;
+            int index = slot + 1 < live.Count ? _order.IndexOf(live[slot + 1]) : _order.Count;
+            if (slot > 0 && _state.ColourOf(live[slot - 1]) == _state.ColourOf(car)) {
+                index = _order.IndexOf(live[slot - 1]) + 1;
             }
+            _order.Insert(index, car);
+            _arrivals.Add(car);
+            Vector3 at = _cars[car].transform.localPosition;
+            if (_road.Count == 0 && at.y < Layout.TrayY) {
+                // Cars returning from the waiting row go around the pads to reach the lane.
+                float belowRow = Layout.WaitingY - 1;
+                _road.Add(new Vector3(at.x, belowRow, 0));
+                _road.Add(new Vector3(ShoulderX(at.x), belowRow, 0));
+            }
+            _cars[car].DriveToSlot(_road, Slot(slot));
+            PlanSlots();
             _road.Clear();
-            _roadCar = Board.NoCar;
         }
 
         // Core found the road; the car follows it cell by cell, leaves below the bottom row, then heads for the tray.
@@ -227,107 +241,152 @@ namespace CarMatch.Game {
             foreach ((int x, int y) in road) {
                 _road.Add(Layout.Cell(board, x, y));
             }
-            _roadCar = car;
         }
 
-        void OnTriple(IReadOnlyList<int> ids) => StartCoroutine(Merge(new List<int>(ids)));
+        Vector3 Slot(int index) => Layout.Slot(_state.Tray.Size, index, Layout.TrayY);
 
-        // Newcomer lands, the three slide into the middle one and pop, and only then does the tray close the gap.
-        IEnumerator Merge(List<int> ids) {
-            _merging++;
-            _mergingIds.UnionWith(ids);
-            int token = ++_mergeToken;
-            _activeMerges.Add(token);
+        void OnTriple(IReadOnlyList<int> ids) {
+            Trio trio = new Trio(ids);
+            _trios.Add(trio);
             foreach (int id in ids) {
-                if (_traySlot.TryGetValue(id, out int slot)) {
-                    _heldSlot[id] = slot;
-                }
-            }
-
-            foreach (int id in ids) {
+                _membership[id] = trio;
                 _cars[id].SetFace(Face.Excited);
             }
-            yield return new WaitUntil(() => ids.TrueForAll(id => _cars[id].DriveLeft == 0));
-
-            Vector3 middle = _trayTargets[ids[ids.Count / 2]];
-            foreach (int id in ids) {
-                _cars[id].Drive(middle);
-            }
-            yield return new WaitUntil(() => ids.TrueForAll(id => _cars[id].DriveLeft == 0));
-
-            TriplePopped?.Invoke();
-            foreach (int id in ids) {
-                _cars[id].Pop();
-            }
-            yield return new WaitForSeconds(CarView.PopTime);
-
-            _mergingIds.ExceptWith(ids);
-            foreach (int id in ids) {
-                _heldSlot.Remove(id);
-                _traySlot.Remove(id);
-            }
-            _merging--;
-            _activeMerges.Remove(token);
-            PositionTray(false);
-            ReleaseHeld(token);
+            PinReadyTrios();
+            StartCoroutine(Merge(trio));
         }
 
-        void ReleaseHeld(int token) {
-            var released = new List<int>();
-            foreach (KeyValuePair<int, HashSet<int>> held in _heldBy) {
-                held.Value.Remove(token);
-                if (held.Value.Count == 0) {
-                    released.Add(held.Key);
-                }
-            }
-            foreach (int id in released) {
-                _heldBy.Remove(id);
-                _cars[id].Drive(_trayTargets[id]);
-                _cars[id].HoldAtLane(false);
-            }
-        }
-
-        // Tray cars keep Core's order but skip slots held by a merge still on screen. If they do not fit beside
-        // those slots the tray is crowded: every car gets its slot after the pop, and parked cars wait for it.
-        // While crowded only the newcomer gets a slot: parked cars keep the one they are really in, because a merge
-        // that starts now holds the slots its cars occupy, not where they would go after the pop.
-        void AssignTraySlots(int newcomer) {
-            IReadOnlyList<int> cars = _state.Tray.Cars;
-            int size = _state.Tray.Size;
-            _trayCrowded = _heldSlot.Count > 0 && cars.Count + _heldSlot.Count > size;
-            int next = 0;
-            for (int i = 0; i < cars.Count; i++) {
-                int id = cars[i];
-                if (_heldSlot.TryGetValue(id, out int kept)) {
-                    _traySlot[id] = kept;
+        void PinReadyTrios() {
+            foreach (Trio trio in _trios) {
+                if (trio.Pinned) {
                     continue;
                 }
-                if (_trayCrowded) {
-                    if (id != newcomer) {
-                        continue;
-                    }
-                    next = i;
+                int first = _slots[trio.Cars[0]];
+                if (first < 0) {
+                    continue;
                 }
-                else {
-                    while (_heldSlot.ContainsValue(next)) {
-                        next++;
-                    }
+                bool adjacent = true;
+                for (int i = 0; i < trio.Cars.Count; i++) {
+                    int id = trio.Cars[i];
+                    CarView car = _cars[id];
+                    adjacent &= _slots[id] == first + i
+                        && (car.LegEnd.y != Layout.TrayY || car.LegEnd == Slot(first + i));
                 }
-                _traySlot[id] = next;
-                _trayTargets[id] = Layout.Slot(size, next, Layout.TrayY);
-                next++;
+                if (adjacent) {
+                    trio.Pinned = true;
+                }
             }
+        }
+
+        IEnumerator Merge(Trio trio) {
+            yield return new WaitUntil(() => trio.Pinned
+                && trio.Cars.TrueForAll(id => _cars[id].LandedAt(Slot(_slots[id]))));
+            trio.Converging = true;
+            Vector3 middle = Slot(_slots[trio.Cars[trio.Cars.Count / 2]]);
+            foreach (int id in trio.Cars) {
+                _cars[id].Drive(middle);
+            }
+            yield return new WaitUntil(() => trio.Cars.TrueForAll(id => _cars[id].LandedAt(middle)));
+            TriplePopped?.Invoke();
+            foreach (int id in trio.Cars) {
+                _cars[id].Pop();
+            }
+            yield return new WaitUntil(() => trio.Cars.TrueForAll(id => !_cars[id].gameObject.activeSelf));
+            foreach (int id in trio.Cars) {
+                _membership[id] = null;
+                _slots[id] = -1;
+                _order.Remove(id);
+                _arrivals.Remove(id);
+            }
+            _trios.Remove(trio);
+            PlanSlots();
+        }
+
+        // First fit the committed bodies, then admit incoming cars in tap order. With seven pads we can
+        // try each insertion directly. A rejected insertion cannot invalidate an incumbent's assignment.
+        void PlanSlots() {
+            int size = _state.Tray.Size;
+            bool[] pinned = new bool[size];
+            HashSet<int> admitted = new HashSet<int>();
+            foreach (int id in _order) {
+                if (_membership[id]?.Pinned == true) {
+                    pinned[_slots[id]] = true;
+                }
+                else if (!_cars[id].Incoming || _cars[id].Descending) {
+                    admitted.Add(id);
+                }
+            }
+            int[] candidate = new int[_slots.Length];
+            foreach (int id in _arrivals) {
+                if (_membership[id]?.Pinned == true || !admitted.Add(id)) {
+                    continue;
+                }
+                if (!TryLayout(admitted, pinned, candidate)) {
+                    admitted.Remove(id);
+                }
+            }
+            if (TryLayout(admitted, pinned, candidate)) {
+                _slots = candidate;
+            }
+            PinReadyTrios();
+        }
+
+        bool TryLayout(HashSet<int> admitted, bool[] pinned, int[] result) {
+            int next = 0;
+            Array.Fill(result, -1);
+            foreach (int id in _order) {
+                if (_membership[id]?.Pinned == true) {
+                    result[id] = _slots[id];
+                    continue;
+                }
+                if (!admitted.Contains(id)) {
+                    continue;
+                }
+                int limit = pinned.Length;
+                CarView car = _cars[id];
+                if (!car.Incoming || car.Descending) {
+                    // A pad block can be on either side of a parked car. Its slide cannot cross that block.
+                    for (int i = 0; i < pinned.Length; i++) {
+                        if (pinned[i] && i < _slots[id]) {
+                            next = Mathf.Max(next, i + 1);
+                        }
+                        else if (pinned[i] && i > _slots[id]) {
+                            limit = i;
+                            break;
+                        }
+                    }
+                }
+                while (next < limit && pinned[next]) {
+                    next++;
+                }
+                if (next >= limit) {
+                    return false;
+                }
+                result[id] = next++;
+            }
+            return true;
         }
 
         void PositionTray(bool instant) {
-            AssignTraySlots(Board.NoCar);
-            if (_trayCrowded) {
-                return;
+            // Undo and Add Slot transfer live cars without sending a triple event.
+            for (int i = _order.Count - 1; i >= 0; i--) {
+                int id = _order[i];
+                if (_membership[id] == null && !_state.Tray.Contains(id)) {
+                    _order.RemoveAt(i);
+                    _arrivals.Remove(id);
+                    _slots[id] = -1;
+                }
             }
-            foreach (int id in _state.Tray.Cars) {
-                Position(id, _trayTargets[id], instant);
-                _cars[id].SetParkedFaceVisible(true);
+            if (instant) {
+                foreach (int id in _state.Tray.Cars) {
+                    int index = _order.Count;
+                    _order.Add(id);
+                    _arrivals.Add(id);
+                    _slots[id] = index;
+                    _cars[id].Place(Slot(index), true);
+                }
             }
+            PlanSlots();
         }
 
         public void Sync() => Refresh(false);
@@ -336,8 +395,13 @@ namespace CarMatch.Game {
         // animation must keep it true until it finishes (see 02_ARCHITECTURE.md).
         public bool IsBusy {
             get {
-                if (_merging > 0) {
+                if (HasMerges) {
                     return true;
+                }
+                foreach (int id in _order) {
+                    if (_slots[id] < 0 || !_cars[id].LandedAt(Slot(_slots[id]))) {
+                        return true;
+                    }
                 }
                 foreach (CarView car in _cars) {
                     if (car.IsBusy) {
@@ -361,8 +425,6 @@ namespace CarMatch.Game {
                 }
             }
             PositionTray(instant);
-            _waiting.Clear();
-            _waiting.UnionWith(_state.WaitingRow.Cars);
             PositionRow(_state.WaitingRow.Cars, _state.WaitingRow.Size, Layout.WaitingY, instant);
             foreach (Garage garage in _state.Garages) {
                 _counts[garage].text = garage.Count.ToString();
@@ -370,7 +432,9 @@ namespace CarMatch.Game {
                 Garage snapshot = garage.Clone();
                 Vector3 point = Layout.Cell(board, garage.X, garage.Y);
                 while (!snapshot.IsEmpty) {
-                    _cars[snapshot.TakeNext()].Place(point, false);
+                    int hidden = snapshot.TakeNext();
+                    _garageExits.Remove(hidden);
+                    _cars[hidden].Place(point, false);
                 }
             }
             UpdateWarning();
@@ -412,39 +476,315 @@ namespace CarMatch.Game {
             }
         }
 
-        void Update() {
-            if (_state != null) {
-                EnsureCameraFit();
-                UpdateWarning();
-                UpdateTraffic();
+        float[] _travel;
+        float[] _laneGoal;
+        bool[] _entering;
+        Vector3[] _positions;
+        readonly List<int> _traffic = new List<int>();
+
+        void LateUpdate() {
+            if (_state == null) {
+                return;
+            }
+            EnsureCameraFit();
+            UpdateWarning();
+            PrepareTrayMoves();
+            UpdateTraffic(Time.deltaTime);
+        }
+
+        bool ClearTrayPath(int id, float from, float to) {
+            float left = Mathf.Min(from, to) - Clearance;
+            float right = Mathf.Max(from, to) + Clearance;
+            foreach (CarView other in _cars) {
+                if (other.Id == id || !other.gameObject.activeSelf) {
+                    continue;
+                }
+                Vector3 at = other.transform.localPosition;
+                Vector3 end = other.LegEnd;
+                if (Mathf.Min(at.y, end.y) > Layout.TrayY + Clearance
+                    || Mathf.Max(at.y, end.y) < Layout.TrayY - Clearance) {
+                    continue;
+                }
+                if (Mathf.Max(at.x, end.x) > left && Mathf.Min(at.x, end.x) < right) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        void PrepareTrayMoves() {
+            foreach (int id in _order) {
+                CarView car = _cars[id];
+                if (car.Incoming || _slots[id] < 0 || _membership[id]?.Converging == true) {
+                    continue;
+                }
+                Vector3 at = car.transform.localPosition;
+                Vector3 target = Slot(_slots[id]);
+                if (at != car.LegEnd || at == target) {
+                    continue;
+                }
+                // One pad at a time lets the vacancy propagate even when the full slide is obstructed.
+                float next = Mathf.MoveTowards(at.x, target.x, 1f);
+                if (ClearTrayPath(id, at.x, next)) {
+                    car.Drive(new Vector3(next, Layout.TrayY, 0));
+                }
+            }
+            foreach (int id in _order) {
+                CarView car = _cars[id];
+                if (!car.Incoming) {
+                    continue;
+                }
+                bool assigned = _slots[id] >= 0;
+                Vector3 target = assigned ? Slot(_slots[id]) : ApproachTarget(id);
+                Vector3 at = car.transform.localPosition;
+                if ((at.y == Layout.LaneY || NearLaneEntrance(car)) && target.x != _laneGoal[id]
+                    && (BlocksLandingRoute(id, target.x) || !ClearLaneTurn(id, at.x, target.x))) {
+                    target = new Vector3(_laneGoal[id], Layout.LaneY, 0);
+                }
+                _laneGoal[id] = target.x;
+                bool canDrop = assigned && target.y == Layout.TrayY && at == new Vector3(target.x, Layout.LaneY, 0)
+                    && ClearTrayPath(id, target.x, target.x) && !CutsAcrossSlide(id, target.x);
+                car.PrepareIncoming(target, canDrop);
+            }
+            PinReadyTrios();
+        }
+
+        bool CutsAcrossSlide(int id, float column) {
+            foreach (int other in _order) {
+                CarView car = _cars[other];
+                if (other == id || _slots[other] < 0 || (car.Incoming && !car.Descending)
+                    || _membership[other]?.Converging == true) {
+                    continue;
+                }
+                float goal = Slot(_slots[other]).x;
+                float at = car.transform.localPosition.x;
+                if (column >= Mathf.Min(at, goal) && column <= Mathf.Max(at, goal)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        Vector3 ApproachTarget(int id) {
+            Trio trio = _membership[id];
+            if (trio != null) {
+                // More than one trayful can be in flight. Aim at this trio's column after older
+                // groups pop. Traffic admission keeps its approach clear of the releasing group.
+                int rank = 0;
+                foreach (int member in _order) {
+                    if (member == id) {
+                        break;
+                    }
+                    if (_membership[member] == null || _membership[member] == trio) {
+                        rank++;
+                    }
+                }
+                return Slot(Mathf.Min(rank, _state.Tray.Size - 1));
+            }
+            // The shoulders are outside both the outer descent columns and the board exits.
+            return new Vector3(ShoulderX(_cars[id].ExitX), Layout.LaneY, 0);
+        }
+
+        float ShoulderX(float fromX) {
+            float edge = Mathf.Max(Slot(_state.Tray.Size - 1).x, (_state.Board.Columns - 1) * 0.5f) + Clearance;
+            return fromX < 0 ? -edge : edge;
+        }
+
+        bool NearLaneEntrance(CarView car) => car.ExitApproach
+            && Mathf.Abs(car.transform.localPosition.y - Layout.LaneY) < Clearance - 0.001f;
+
+        bool ClearLaneTurn(int id, float from, float to) {
+            foreach (int j in _order) {
+                CarView other = _cars[j];
+                Vector3 at = other.transform.localPosition;
+                if (j == id || !other.Incoming || (!NearLaneEntrance(other)
+                    && (at.y > Layout.LaneY || at.y <= Layout.LaneY - Clearance))) {
+                    continue;
+                }
+                float end = other.Descending ? at.x : _laneGoal[j];
+                if (Mathf.Min(from, to) < Mathf.Max(at.x, end) + Clearance - 0.0001f
+                    && Mathf.Max(from, to) > Mathf.Min(at.x, end) - Clearance + 0.0001f) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool BlocksLandingRoute(int id, float column) {
+            if (_slots[id] >= 0) {
+                return false;
+            }
+            bool earlier = true;
+            foreach (int j in _arrivals) {
+                if (j == id) {
+                    earlier = false;
+                    continue;
+                }
+                if (_slots[j] < 0 && (!earlier || !IsMerging(j))) {
+                    continue;
+                }
+                CarView other = _cars[j];
+                float goal = _slots[j] >= 0 ? Slot(_slots[j]).x : ApproachTarget(j).x;
+                // Earlier triples also need their approach after the next pop.
+                if (Mathf.Abs(column - goal) < Clearance - 0.0001f) {
+                    return true;
+                }
+                if (other.Incoming) {
+                    float entrance = other.transform.localPosition.y == Layout.LaneY
+                        ? other.transform.localPosition.x : other.ExitX;
+                    if (column > Mathf.Min(entrance, goal) - Clearance + 0.0001f
+                        && column < Mathf.Max(entrance, goal) + Clearance - 0.0001f) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        bool CanEnterLane(CarView car) {
+            LaneStretch(car.Id, car.ExitX, out float left, out float right);
+            foreach (int id in _order) {
+                CarView other = _cars[id];
+                if (other == car || !other.Incoming) {
+                    continue;
+                }
+                Vector3 at = _positions[id];
+                bool atLane = at.y == Layout.LaneY || (other.Descending && at.y > Layout.LaneY - Clearance);
+                bool committed = atLane || NearLaneEntrance(other);
+                if (!committed && !_entering[id]) {
+                    continue;
+                }
+                LaneStretch(id, at.x, out float otherLeft, out float otherRight);
+                if (right + Clearance <= otherLeft || left - Clearance >= otherRight) {
+                    continue;
+                }
+                // A follower can share an admitted pinned route when both drops preserve their order.
+                float sign = Mathf.Sign(_laneGoal[id] - at.x);
+                if (committed && _membership[id]?.Pinned == true
+                    && (at.x - car.ExitX) * sign >= Clearance && (_laneGoal[id] - _laneGoal[car.Id]) * sign >= Clearance
+                    && (_laneGoal[car.Id] - car.ExitX) * sign >= 0) {
+                    continue;
+                }
+                return false;
+            }
+            return true;
+        }
+
+        void LaneStretch(int id, float x, out float left, out float right) {
+            float goal = _laneGoal[id];
+            left = Mathf.Min(x, goal);
+            right = Mathf.Max(x, goal);
+            CarView car = _cars[id];
+            if (car.Descending || (_slots[id] < 0 && Mathf.Abs(x - goal) < 0.001f)) {
+                left = right = x;
             }
         }
 
-        // Cars leaving one after another share the same column and lane; each queues behind the one ahead
-        // instead of driving through it. Legs are straight lines, so only a car on the same heading counts and two cars never wait on each other.
-        void UpdateTraffic() {
+        // Distance a centre can advance before its swept body meets this occupied rectangle.
+        static float LimitTravel(Vector3 at, Vector3 direction, float travel, Vector3 a, Vector3 b) {
+            float enter = 0;
+            float leave = travel;
+            for (int axis = 0; axis < 2; axis++) {
+                float low = Mathf.Min(a[axis], b[axis]) - Clearance - at[axis];
+                float high = Mathf.Max(a[axis], b[axis]) + Clearance - at[axis];
+                float d = direction[axis];
+                if (Mathf.Abs(d) < 0.0001f) {
+                    if (low >= -0.0001f || high <= 0.0001f) {
+                        return travel;
+                    }
+                    continue;
+                }
+                float t1 = low / d;
+                float t2 = high / d;
+                enter = Mathf.Max(enter, Mathf.Min(t1, t2));
+                leave = Mathf.Min(leave, Mathf.Max(t1, t2));
+            }
+            return leave > enter + 0.00001f ? enter : travel;
+        }
+
+        float LimitAlongRoad(CarView leader, Vector3 at, Vector3 dir, float travel) {
+            Vector3 start = _positions[leader.Id];
+            Vector3 end = leader.LegEnd;
+            travel = LimitTravel(at, dir, travel, start, end);
+            Queue<Vector3>.Enumerator road = leader.RemainingRoad();
+            while (travel > 0 && road.MoveNext()) {
+                start = end;
+                end = road.Current;
+                travel = LimitTravel(at, dir, travel, start, end);
+            }
+            return travel;
+        }
+
+        void UpdateTraffic(float dt) {
+            _traffic.Clear();
             foreach (CarView car in _cars) {
-                Vector3 direction = car.MoveDirection;
-                bool yielding = false;
-                if (car.OnRoad && !_mergingIds.Contains(car.Id)) {
-                    Vector3 at = car.transform.localPosition;
-                    foreach (CarView other in _cars) {
-                        // Never queue behind a car that is itself queuing, so the front car always moves and nothing deadlocks.
-                        if (other == car || !other.OnRoad || other.Yielding || _mergingIds.Contains(other.Id)) {
-                            continue;
-                        }
-                        Vector3 offset = other.transform.localPosition - at;
-                        float ahead = Vector3.Dot(offset, direction);
-                        if (ahead <= 0 || ahead > FollowGap || (offset - direction * ahead).magnitude > FollowWidth) {
-                            continue;
-                        }
-                        if (Vector3.Dot(other.MoveDirection, direction) > 0.9f) {
-                            yielding = true;
-                            break;
-                        }
+                _positions[car.Id] = car.transform.localPosition;
+                _travel[car.Id] = car.FrameTravel(dt);
+                if (car.Incoming) {
+                    _traffic.Add(car.Id);
+                }
+            }
+            Array.Clear(_entering, 0, _entering.Length);
+            foreach (int id in _traffic) {
+                CarView car = _cars[id];
+                if (car.ExitApproach && !NearLaneEntrance(car)
+                    && Mathf.Abs(_positions[id].y - Layout.LaneY) <= Clearance + _travel[id]
+                    && !BlocksLandingRoute(id, _laneGoal[id])) {
+                    _entering[id] = CanEnterLane(car);
+                }
+            }
+            // Read every body from the same frame. Include the approved sweep of an earlier entrant
+            // so perpendicular arrivals cannot both spend the same clearance on this frame.
+            foreach (int id in _traffic) {
+                CarView car = _cars[id];
+                Vector3 at = _positions[id];
+                Vector3 dir = (car.LegEnd - at).normalized;
+                float travel = _travel[id];
+                if (car.ExitApproach && !NearLaneEntrance(car) && !_entering[id]) {
+                    travel = Mathf.Min(travel, Mathf.Max(0, Mathf.Abs(at.y - Layout.LaneY) - Clearance));
+                }
+                // A younger car can otherwise stop on a junction before the car that needs it
+                // reaches it. Protect only the part of the older route its tail still has to traverse.
+                foreach (int older in _arrivals) {
+                    if (older == id || travel == 0) {
+                        break;
+                    }
+                    CarView leader = _cars[older];
+                    if (!leader.Incoming || at.y <= Layout.LaneY + Clearance + 0.001f || leader.Descending) {
+                        continue;
+                    }
+                    travel = LimitAlongRoad(leader, at, dir, travel);
+                }
+                for (int j = 0; j < _cars.Length && travel > 0; j++) {
+                    if (j == id || !_cars[j].gameObject.activeSelf) {
+                        continue;
+                    }
+                    Vector3 obstacle = _positions[j];
+                    Vector3 sweep = obstacle;
+                    if (j < id || !_cars[j].Incoming) {
+                        sweep += (_cars[j].LegEnd - obstacle).normalized * _travel[j];
+                    }
+                    travel = LimitTravel(at, dir, travel, obstacle, sweep);
+                }
+                _travel[id] = travel;
+            }
+            // Core refills the garage front immediately. The visual must clear that cell
+            // before the next car leaves the garage and becomes tappable.
+            foreach (int id in _garageExits) {
+                Vector3 at = _positions[id];
+                Vector3 route = _cars[id].LegEnd - at;
+                foreach (int incoming in _arrivals) {
+                    if (_cars[incoming].Incoming
+                        && LimitAlongRoad(_cars[incoming], at, route.normalized, route.magnitude) < route.magnitude) {
+                        _travel[id] = 0;
+                        break;
                     }
                 }
-                car.Yielding = yielding;
+            }
+            foreach (CarView car in _cars) {
+                if (car.gameObject.activeSelf) {
+                    car.Advance(dt, _travel[car.Id]);
+                }
             }
         }
 

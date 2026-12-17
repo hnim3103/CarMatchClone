@@ -84,4 +84,4 @@ Compare the **order** of difficulty between levels. 2–3 players are too few to
 
 ## Merge stress simulation
 
-Open the Game view and keep it visible. In Test Runner > PlayMode, run `MergeStressTests`. The test taps through every level at intervals of 1, 3, and 6 frames. Read `Temp/MergeSim/report.txt` for violations and per-run outcomes, and open the PNGs in the same folder to inspect merges and first violations. Each run replaces the previous evidence.
+Open the Game view and keep it visible. In Test Runner > PlayMode, run `MergeStressTests`. The test taps through every level at intervals of 1, 3, and 6 frames. Check that descent stays in one column, that cars stay separated across the road, lane and tray (including between samples) except during same-trio convergence and pop, and that visible cars show sad faces on loss. Read `Temp/MergeSim/report.txt` for violations and per-run outcomes, and open the PNGs in the same folder to inspect merges and first violations. Each run replaces the previous evidence.

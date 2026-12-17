@@ -26,7 +26,10 @@ namespace CarMatch.Tests {
         readonly Stack<string> _routinePictures = new Stack<string>();
         readonly List<string> _firstLines = new List<string>();
         readonly List<string> _runs = new List<string>();
-        readonly List<int> _rowCars = new List<int>();
+        readonly List<int> _visibleCars = new List<int>();
+        Vector3[] _previous;
+        bool[] _wasVisible;
+        float?[] _descentColumn;
         StreamWriter _report;
         string _folder;
         GameController _game;
@@ -114,6 +117,9 @@ namespace CarMatch.Tests {
                 foreach (int interval in new[] { 1, 3, 6 }) {
                     _interval = interval;
                     _game.StartLevel(level);
+                    _previous = _game.View.Cars.Select(car => car.transform.localPosition).ToArray();
+                    _wasVisible = _game.View.Cars.Select(car => car.gameObject.activeInHierarchy).ToArray();
+                    _descentColumn = new float?[_previous.Length];
                     _runPictures = 0;
                     GameState state = _game.State;
                     int taken = 0;
@@ -127,7 +133,7 @@ namespace CarMatch.Tests {
                         yield return _rendered;
                         _captures.Clear();
                         CheckMotion();
-                        bool merging = _game.View.MergingIds.Count > 0;
+                        bool merging = _game.View.HasMerges;
                         quiet = merging || _game.View.IsBusy ? 0 : quiet + 1;
                         if (quiet >= 3) {
                             CheckSettled();
@@ -195,7 +201,7 @@ namespace CarMatch.Tests {
 
         void CheckMotion() {
             BoardView view = _game.View;
-            _rowCars.Clear();
+            _visibleCars.Clear();
             for (int id = 0; id < view.Cars.Count; id++) {
                 CarView car = view.Cars[id];
                 if (!car.gameObject.activeInHierarchy) {
@@ -206,18 +212,38 @@ namespace CarMatch.Tests {
                 if (!Finite(position) || !Finite(vp) || vp.x < -0.05f || vp.x > 1.05f || vp.y < -0.05f || vp.y > 1.05f || vp.z <= 0) {
                     Violation("offscreen", $"{Where(id)} viewport={vp:F3}");
                 }
-                // The half-cell margins include cars turning into and travelling between these rows.
-                float y = car.transform.localPosition.y;
-                if (y < Layout.WaitingY - 0.5f || y > Layout.LaneY + 0.5f) {
-                    continue;
+                Vector3 at = car.transform.localPosition;
+                Vector3 before = _previous[id];
+                if (before.y >= Layout.LaneY && at.y < Layout.LaneY && at.y >= Layout.TrayY) {
+                    _descentColumn[id] = before.x;
                 }
-                foreach (int other in _rowCars) {
-                    if (Vector3.Distance(position, view.Cars[other].VisualPosition) < 0.55f
-                        && !(view.MergingIds.Contains(id) && view.MergingIds.Contains(other))) {
+                if (_descentColumn[id].HasValue && Mathf.Abs(at.x - _descentColumn[id].Value) > 0.001f) {
+                    Violation("descent", $"{Where(id)} column={_descentColumn[id]:F3} root={at:F3}");
+                }
+                if (at.y <= Layout.TrayY || at.y >= Layout.LaneY) {
+                    _descentColumn[id] = null;
+                }
+                if (_game.State.IsLost && (car.Expression != Face.Sad || !car.FaceVisible)) {
+                    Violation("loss-face", $"{Where(id)} expression={car.Expression} visible={car.FaceVisible}");
+                }
+                foreach (int other in _visibleCars) {
+                    if (view.ConvergingTogether(id, other)) {
+                        continue;
+                    }
+                    Vector3 relative = at - view.Cars[other].transform.localPosition;
+                    Vector3 start = _wasVisible[id] && _wasVisible[other] ? before - _previous[other] : relative;
+                    Vector3 delta = relative - start;
+                    // The closest approach can fall between samples when two cars exchange places.
+                    float fraction = delta.sqrMagnitude > 0 ? Mathf.Clamp01(-Vector3.Dot(start, delta) / delta.sqrMagnitude) : 0;
+                    if ((start + delta * fraction).magnitude < 0.55f || Vector3.Distance(position, view.Cars[other].VisualPosition) < 0.55f) {
                         Violation("overlap", $"{Where(id)} {Where(other)}");
                     }
                 }
-                _rowCars.Add(id);
+                _visibleCars.Add(id);
+            }
+            for (int id = 0; id < view.Cars.Count; id++) {
+                _previous[id] = view.Cars[id].transform.localPosition;
+                _wasVisible[id] = view.Cars[id].gameObject.activeInHierarchy;
             }
         }
 
@@ -260,7 +286,11 @@ namespace CarMatch.Tests {
         }
 
         void CheckEyes(int id, bool expected) {
-            if (_game.View.Cars[id].FaceVisible != expected) {
+            CarView car = _game.View.Cars[id];
+            if (_game.State.IsLost) {
+                expected = true;
+            }
+            if (car.FaceVisible != expected) {
                 Violation("eyes", $"{Where(id)} expectedVisible={expected}");
             }
         }
@@ -273,7 +303,7 @@ namespace CarMatch.Tests {
             }
         }
 
-        string Where(int id) => $"car={id} visual={_game.View.Cars[id].VisualPosition:F3} [{_game.View.Cars[id].DebugState} merging={_game.View.MergingIds.Contains(id)} tray={_game.State.Tray.Cars.Count}]";
+        string Where(int id) => $"car={id} visual={_game.View.Cars[id].VisualPosition:F3} [{_game.View.Cars[id].DebugState} merging={_game.View.IsMerging(id)} tray={_game.State.Tray.Cars.Count}]";
 
         void Violation(string check, string detail) {
             string line = $"L{_game.LevelId} interval={_interval} frame={_frame} {check} {detail}";

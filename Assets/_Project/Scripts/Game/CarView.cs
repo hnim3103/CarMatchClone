@@ -30,18 +30,15 @@ namespace CarMatch.Game {
         Vector3 _restPosition;
         Quaternion _heading;
         bool _laneDrive;
-        // Asked to wait in the lane above its slot (a merge is still on screen), and whether it is waiting now.
-        bool _holdAtLane;
-        bool _holding;
-        // Set each frame by BoardView: a moving car just ahead goes the same way, so this one keeps its distance.
-        internal bool Yielding { get; set; }
-        // For the PlayMode stress test report: why a car is or is not moving.
-        internal string DebugState => $"drive={_driveLeft:F2} lane={_laneDrive} hold={_holdAtLane}/{_holding} yield={Yielding} to={_target:F2} dest={_destination:F2}";
+        internal bool Incoming => _laneDrive;
+        internal bool Descending => _laneDrive && _driveLeft > 0 && _target.y == Layout.TrayY && _from.y == Layout.LaneY;
+        internal Vector3 LegEnd => _driveLeft > 0 ? _target : transform.localPosition;
+        internal Queue<Vector3>.Enumerator RemainingRoad() => _route.GetEnumerator();
+        internal float ExitX { get; private set; }
+        internal bool ExitApproach => _laneDrive && _route.Count == 0 && _target.y == Layout.LaneY && _from.y != Layout.LaneY;
+        internal Face Expression => _face;
+        internal string DebugState => $"drive={_driveLeft:F2} incoming={Incoming} descending={Descending} to={_target:F2} dest={_destination:F2}";
 
-        internal bool Moving => gameObject.activeSelf && (_driveLeft > 0 || _holding);
-        internal Vector3 MoveDirection => _driveLeft > 0 ? (_target - _from).normalized : Vector3.zero;
-        // On the grid road, the exit column or the lane; legs down into the tray and inside it never queue.
-        internal bool OnRoad => _driveLeft > 0 && _target.y >= Layout.LaneY - 0.01f;
         float _movingTime;
         float _settleLeft;
         Action<int> _arrived;
@@ -50,6 +47,7 @@ namespace CarMatch.Game {
         Vector3 _from;
         Vector3 _target;
         Vector3 _destination;
+        Vector3? _afterLanding;
         readonly Queue<Vector3> _route = new Queue<Vector3>();
         float _legTime;
         float _driveLeft;
@@ -177,11 +175,11 @@ namespace CarMatch.Game {
         }
 
         internal void Place(Vector3 target, bool visible) {
+            _afterLanding = null;
             _target = _destination = target;
             transform.localPosition = target;
             _route.Clear();
-            _laneDrive = _holdAtLane = _holding = false;
-            Yielding = false;
+            _laneDrive = false;
             _driveLeft = _shakeLeft = _popLeft = _settleLeft = _blinkLeft = 0;
             ResetVisual();
             _parkedFaceVisible = true;
@@ -194,46 +192,49 @@ namespace CarMatch.Game {
             gameObject.SetActive(visible);
         }
 
-        // During a lane drive the queue ends at the lane entrance. The last two legs follow
-        // the current slot, which another tap can change before this car has arrived.
-        internal float DriveLeft {
-            get {
-                if (!_laneDrive) {
-                    return _driveLeft + (_driveLeft > 0 ? SettleTime : _settleLeft);
-                }
-                float distance = 0;
-                Vector3 at = _target;
-                foreach (Vector3 point in _route) {
-                    distance += Vector3.Distance(at, point);
-                    at = point;
-                }
-                distance += Mathf.Abs(at.x - _destination.x) + Mathf.Abs(at.y - _destination.y);
-                return _driveLeft + distance / RoadSpeed + SettleTime;
-            }
-        }
+        internal bool LandedAt(Vector3 point) => !_laneDrive && _driveLeft == 0
+            && transform.localPosition == point;
 
         internal void Drive(Vector3 target) {
-            if (gameObject.activeSelf && target == _destination) {
+            if (Descending) {
+                // Undo or Add Slot may transfer ownership during the last fraction of a drop.
+                _afterLanding = target;
                 return;
             }
-            if (_laneDrive && target.y == Layout.TrayY) {
-                _destination = target;
-                if (_route.Count == 0 && (_from.y == Layout.LaneY || _target.y == Layout.TrayY)) {
-                    QueueLaneEntrance(transform.localPosition);
-                    NextRoadLeg();
-                }
+            if (!_laneDrive && gameObject.activeSelf && target == (_route.Count > 0 ? _destination : LegEnd)) {
                 return;
             }
             _route.Clear();
             _laneDrive = false;
             _destination = target;
+            if (transform.localPosition == target) {
+                _driveLeft = 0;
+                gameObject.SetActive(true);
+                return;
+            }
             BeginDrive();
             // Steady speed, one slot per DriveTime: a fixed time made long slides overtake the cars beside them.
-            StartLeg(target, DriveTime * Mathf.Max(1f, Vector3.Distance(transform.localPosition, target)));
+            Vector3 at = transform.localPosition;
+            if (at.y == Layout.TrayY && target.y != at.y && target.x != at.x) {
+                float turnY = target.y > at.y ? Layout.LaneY : target.y;
+                _route.Enqueue(new Vector3(at.x, turnY, 0));
+                if (turnY != target.y) {
+                    _route.Enqueue(new Vector3(target.x, turnY, 0));
+                }
+            }
+            _route.Enqueue(target);
+            StartTransferLeg();
+        }
+
+        void StartTransferLeg() {
+            Vector3 next = _route.Dequeue();
+            StartLeg(next, DriveTime * Mathf.Max(1f, Vector3.Distance(transform.localPosition, next)));
         }
 
         internal void DriveToSlot(IReadOnlyList<Vector3> road, Vector3 slot) {
             _route.Clear();
+            _afterLanding = null;
+            _driveLeft = 0;
             Vector3 at = transform.localPosition;
             foreach (Vector3 point in road) {
                 // A car may be tapped while a shuffle or Undo is still moving it to its cell.
@@ -243,49 +244,36 @@ namespace CarMatch.Game {
                 _route.Enqueue(point);
                 at = point;
             }
-            QueueLaneEntrance(at);
+            ExitX = at.x;
+            _route.Enqueue(new Vector3(at.x, Layout.LaneY, 0));
             _destination = slot;
             _laneDrive = true;
             BeginDrive();
-            NextRoadLeg();
         }
 
-        // The car turns only in the lane: released, it drives over to its current slot and then straight down.
-        internal void HoldAtLane(bool hold) {
-            _holdAtLane = hold;
-            if (!hold && _holding) {
-                _holding = false;
-                NextRoadLeg();
-            }
-        }
-
-        void QueueLaneEntrance(Vector3 point) {
-            _route.Enqueue(new Vector3(point.x, Layout.LaneY, 0));
-        }
-
-        bool NextRoadLeg() {
+        // Only the lane leg follows a changing slot. A drop already in progress must finish in its column.
+        internal void PrepareIncoming(Vector3 destination, bool canDrop) {
+            _destination = destination;
             Vector3 at = transform.localPosition;
-            Vector3 next;
-            do {
-                if (_route.Count > 0) {
-                    next = _route.Dequeue();
+            if (_driveLeft > 0 && (_from.y != Layout.LaneY || _target.y != Layout.LaneY || _target.x == destination.x)) {
+                return;
+            }
+            _driveLeft = 0;
+            Vector3 next = at;
+            while (_route.Count > 0 && next == at) {
+                next = _route.Dequeue();
+            }
+            if (next == at && at.y == Layout.LaneY) {
+                next = new Vector3(destination.x, Layout.LaneY, 0);
+                if (next == at && canDrop) {
+                    // A mid-leg reversal can finish within Unity's vector equality tolerance.
+                    transform.localPosition = at = next;
+                    next = destination;
                 }
-                else if (at.x != _destination.x) {
-                    next = new Vector3(_destination.x, Layout.LaneY, 0);
-                }
-                else {
-                    if (_holdAtLane) {
-                        _holding = true;
-                        return false;
-                    }
-                    next = _destination;
-                    if (at == next) {
-                        return false;
-                    }
-                }
-            } while (at == next);
-            StartLeg(next, Vector3.Distance(at, next) / RoadSpeed);
-            return true;
+            }
+            if (at != next) {
+                StartLeg(next, Vector3.Distance(at, next) / RoadSpeed);
+            }
         }
 
         void BeginDrive() {
@@ -295,7 +283,6 @@ namespace CarMatch.Game {
         }
 
         void StartLeg(Vector3 to, float time) {
-            _holding = false;
             _from = transform.localPosition;
             _target = to;
             _legTime = _driveLeft = time;
@@ -304,7 +291,7 @@ namespace CarMatch.Game {
         }
 
         internal bool IsBusy => gameObject.activeSelf
-            && (_holding || _driveLeft > 0 || _settleLeft > 0 || _blinkLeft > 0 || _popLeft > 0 || _shakeLeft > 0);
+            && (_laneDrive || _driveLeft > 0 || _settleLeft > 0 || _blinkLeft > 0 || _popLeft > 0 || _shakeLeft > 0);
 
         internal void Pop() {
             ResetVisual();
@@ -315,8 +302,10 @@ namespace CarMatch.Game {
             _shakeLeft = ShakeTime;
         }
 
-        void Update() {
-            float dt = Time.deltaTime;
+        internal float FrameTravel(float dt) => _driveLeft > 0
+            ? Vector3.Distance(_from, _target) * Mathf.Min(dt, _driveLeft) / _legTime : 0;
+
+        internal void Advance(float dt, float travel) {
             if (_blinkLeft > 0) {
                 _blinkLeft = Mathf.Max(0, _blinkLeft - dt);
                 _faceSprite.transform.localScale = _faceSize * (1f - _blinkLeft / BlinkTime);
@@ -331,9 +320,10 @@ namespace CarMatch.Game {
                 return;
             }
 
-            // Spend the whole frame's travel time, including any remainder after a corner.
-            while (_driveLeft > 0 && dt > 0 && !Yielding) {
-                float step = Mathf.Min(dt, _driveLeft);
+            // A clearance decision covers one straight leg. A corner needs a fresh snapshot.
+            if (_driveLeft > 0 && travel > 0) {
+                float allowed = FrameTravel(dt);
+                float step = Mathf.Min(dt, _driveLeft) * Mathf.Min(1f, travel / allowed);
                 dt -= step;
                 _driveLeft -= step;
                 _movingTime += step;
@@ -341,7 +331,16 @@ namespace CarMatch.Game {
                 _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _heading, TurnSpeed * step);
                 _visual.localPosition = _restPosition + Vector3.back * (BobHeight * Mathf.Sin(2 * Mathf.PI * BobHz * _movingTime));
                 _visual.localScale = new Vector3(1, 1 + Stretch * Mathf.Clamp01(1 - _movingTime / SettleTime), 1);
-                if (_driveLeft == 0 && !(_laneDrive && (NextRoadLeg() || _holding))) {
+                if (_driveLeft == 0 && !_laneDrive && _route.Count > 0) {
+                    StartTransferLeg();
+                }
+                else if (_driveLeft == 0 && _afterLanding.HasValue) {
+                    Vector3 transfer = _afterLanding.Value;
+                    _afterLanding = null;
+                    _laneDrive = false;
+                    Drive(transfer);
+                }
+                else if (_driveLeft == 0 && (!_laneDrive || (_target.y == Layout.TrayY && _from.y == Layout.LaneY))) {
                     _laneDrive = false;
                     _settleLeft = SettleTime;
                     if (_face == Face.Happy) {
