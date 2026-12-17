@@ -35,6 +35,8 @@ namespace CarMatch.Game {
         bool _holding;
         // Set each frame by BoardView: a moving car just ahead goes the same way, so this one keeps its distance.
         internal bool Yielding { get; set; }
+        // For the PlayMode stress test report: why a car is or is not moving.
+        internal string DebugState => $"drive={_driveLeft:F2} lane={_laneDrive} hold={_holdAtLane}/{_holding} yield={Yielding} to={_target:F2} dest={_destination:F2}";
 
         internal bool Moving => gameObject.activeSelf && (_driveLeft > 0 || _holding);
         internal Vector3 MoveDirection => _driveLeft > 0 ? (_target - _from).normalized : Vector3.zero;

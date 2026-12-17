@@ -273,7 +273,7 @@ namespace CarMatch.Tests {
             }
         }
 
-        string Where(int id) => $"car={id} visual={_game.View.Cars[id].VisualPosition:F3}";
+        string Where(int id) => $"car={id} visual={_game.View.Cars[id].VisualPosition:F3} [{_game.View.Cars[id].DebugState} merging={_game.View.MergingIds.Contains(id)} tray={_game.State.Tray.Cars.Count}]";
 
         void Violation(string check, string detail) {
             string line = $"L{_game.LevelId} interval={_interval} frame={_frame} {check} {detail}";
