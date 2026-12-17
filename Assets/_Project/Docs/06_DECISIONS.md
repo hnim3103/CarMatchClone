@@ -35,6 +35,7 @@
 | 30 | Game HUD stays IMGUI (restyled); the new menu uses uGUI + TMP | Moving the HUD now risks the deadline; the menu is new, so it can start on uGUI |
 | 31 | Sound plan `08_SFX_PLAN.md` accepted; the core sounds (tap, park, blocked, merge, win, lose, button) sit above the visual cut line in V6, booster and garage sounds below it | Sound gives more feel per hour than art. All 14 shipped together. The ElevenLabs takes sounded poor in Play, so they were swapped for Kenney CC0 clips (user's choice, 16 Dec) |
 | 32 | Cars show eyes only when they have a road out; cars turn and follow cells through a lane above the tray | The user asked to see at a glance which cars can move and to see their route into the tray |
+| 33 | Accepted cars depart concurrently and yield in tap order. Drops wait for a physically empty pad. | The user chose a brief pass through a younger car over deadlock on a one-car-wide road. |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |

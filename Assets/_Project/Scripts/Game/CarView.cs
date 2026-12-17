@@ -29,7 +29,11 @@ namespace CarMatch.Game {
         float _blinkLeft;
         Vector3 _restPosition;
         Quaternion _heading;
+        Quaternion _turnHeading;
         bool _laneDrive;
+        internal int GarageReleaseRank { get; set; }
+        internal int TapRank { get; set; }
+        internal bool InTransit => _popLeft == 0 && (_laneDrive || _driveLeft > 0);
         internal bool Incoming => _laneDrive;
         internal bool Descending => _laneDrive && _driveLeft > 0 && _target.y == Layout.TrayY && _from.y == Layout.LaneY;
         internal Vector3 LegEnd => _driveLeft > 0 ? _target : transform.localPosition;
@@ -279,6 +283,7 @@ namespace CarMatch.Game {
         void BeginDrive() {
             gameObject.SetActive(true);
             _shakeLeft = _settleLeft = _movingTime = 0;
+            _turnHeading = _visual.localRotation;
             SetFace(Face.Happy);
         }
 
@@ -321,14 +326,27 @@ namespace CarMatch.Game {
             }
 
             // A clearance decision covers one straight leg. A corner needs a fresh snapshot.
+            // A blocked leg starts its turn only when released. Once admitted, finish the
+            // turn at normal speed even when a later clearance sample stops translation.
+            if (travel > 0) {
+                _turnHeading = _heading;
+            }
+            if (InTransit) {
+                _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _turnHeading, TurnSpeed * dt);
+            }
             if (_driveLeft > 0 && travel > 0) {
                 float allowed = FrameTravel(dt);
                 float step = Mathf.Min(dt, _driveLeft) * Mathf.Min(1f, travel / allowed);
                 dt -= step;
                 _driveLeft -= step;
                 _movingTime += step;
-                transform.localPosition = Vector3.Lerp(_target, _from, _driveLeft / _legTime);
-                _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, _heading, TurnSpeed * step);
+                Vector3 next = Vector3.Lerp(_target, _from, _driveLeft / _legTime);
+                if (next == _target) {
+                    // Discard a sub-epsilon remainder instead of spending a stationary frame at the corner.
+                    _driveLeft = 0;
+                    next = _target;
+                }
+                transform.localPosition = next;
                 _visual.localPosition = _restPosition + Vector3.back * (BobHeight * Mathf.Sin(2 * Mathf.PI * BobHz * _movingTime));
                 _visual.localScale = new Vector3(1, 1 + Stretch * Mathf.Clamp01(1 - _movingTime / SettleTime), 1);
                 if (_driveLeft == 0 && !_laneDrive && _route.Count > 0) {

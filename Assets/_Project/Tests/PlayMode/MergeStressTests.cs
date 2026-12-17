@@ -39,6 +39,9 @@ namespace CarMatch.Tests {
         int _frame;
         int _pictures;
         int _violations;
+        int _priorityPasses;
+        int[] _stillFrames;
+        bool[] _wasInTransit;
         bool _hadProgress;
         string _progress;
         bool _hadMute;
@@ -98,6 +101,7 @@ namespace CarMatch.Tests {
             _routinePictures.Clear();
             _pictures = 0;
             _violations = 0;
+            _priorityPasses = 0;
             _mouse = InputSystem.AddDevice<Mouse>();
             // Track both edges even when a one-frame tap is pressed and released in the same input update.
             _ = _mouse.press.wasPressedThisFrame;
@@ -119,6 +123,8 @@ namespace CarMatch.Tests {
                     _game.StartLevel(level);
                     _previous = _game.View.Cars.Select(car => car.transform.localPosition).ToArray();
                     _wasVisible = _game.View.Cars.Select(car => car.gameObject.activeInHierarchy).ToArray();
+                    _stillFrames = new int[_previous.Length];
+                    _wasInTransit = new bool[_previous.Length];
                     _descentColumn = new float?[_previous.Length];
                     _runPictures = 0;
                     GameState state = _game.State;
@@ -159,7 +165,7 @@ namespace CarMatch.Tests {
                     _report.Flush();
                 }
             }
-            _report.WriteLine($"Summary: {_runs.Count} runs, {_violations} violations, {_pictures} PNGs");
+            _report.WriteLine($"Summary: {_runs.Count} runs, {_violations} violations, {_priorityPasses} priority pass pair-frames, {_pictures} PNGs");
             foreach (string run in _runs) {
                 _report.WriteLine(run);
             }
@@ -205,6 +211,7 @@ namespace CarMatch.Tests {
             for (int id = 0; id < view.Cars.Count; id++) {
                 CarView car = view.Cars[id];
                 if (!car.gameObject.activeInHierarchy) {
+                    _stillFrames[id] = 0;
                     continue;
                 }
                 Vector3 position = car.VisualPosition;
@@ -214,6 +221,10 @@ namespace CarMatch.Tests {
                 }
                 Vector3 at = car.transform.localPosition;
                 Vector3 before = _previous[id];
+                _stillFrames[id] = car.InTransit && _wasVisible[id] && before == at ? _stillFrames[id] + 1 : 0;
+                if (_stillFrames[id] == 90) {
+                    Violation("stalled", $"{Where(id)} stationary for 90 frames");
+                }
                 if (before.y >= Layout.LaneY && at.y < Layout.LaneY && at.y >= Layout.TrayY) {
                     _descentColumn[id] = before.x;
                 }
@@ -236,7 +247,12 @@ namespace CarMatch.Tests {
                     // The closest approach can fall between samples when two cars exchange places.
                     float fraction = delta.sqrMagnitude > 0 ? Mathf.Clamp01(-Vector3.Dot(start, delta) / delta.sqrMagnitude) : 0;
                     if ((start + delta * fraction).magnitude < 0.55f || Vector3.Distance(position, view.Cars[other].VisualPosition) < 0.55f) {
-                        Violation("overlap", $"{Where(id)} {Where(other)}");
+                        if (PriorityPass(car, view.Cars[other]) || PriorityPass(view.Cars[other], car)) {
+                            _priorityPasses++;
+                        }
+                        else {
+                            Violation("overlap", $"{Where(id)} {Where(other)}");
+                        }
                     }
                 }
                 _visibleCars.Add(id);
@@ -244,7 +260,20 @@ namespace CarMatch.Tests {
             for (int id = 0; id < view.Cars.Count; id++) {
                 _previous[id] = view.Cars[id].transform.localPosition;
                 _wasVisible[id] = view.Cars[id].gameObject.activeInHierarchy;
+                _wasInTransit[id] = view.Cars[id].InTransit;
             }
+        }
+
+        bool PriorityPass(CarView older, CarView younger) {
+            if (older.TapRank == 0 || older.TapRank >= younger.TapRank || !_wasVisible[older.Id] || !_wasVisible[younger.Id]
+                || !(older.InTransit || _wasInTransit[older.Id]) || !(younger.InTransit || _wasInTransit[younger.Id])) {
+                return false;
+            }
+            Vector3 from = _previous[older.Id];
+            Vector3 youngFrom = _previous[younger.Id];
+            Vector3 youngStep = younger.transform.localPosition - youngFrom;
+            // A stationary older car or a younger car driving into it is a violation.
+            return older.transform.localPosition != from && Vector3.Dot(youngStep, from - youngFrom) <= 0;
         }
 
         void CheckSettled() {
