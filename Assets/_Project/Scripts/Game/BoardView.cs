@@ -233,7 +233,13 @@ namespace CarMatch.Game {
             }
             Surface("Tray dividers", dividers, 0.25f, _boardMaterial, Art.TrayRim);
             PavementMesh warning = new PavementMesh();
-            warning.Plate(Layout.Slot(size, size - 1, Layout.TrayY), 0.92f, 0.86f, 0.13f);
+            // A rim, not a filled pad: a solid red block read as a broken car parked in the last slot.
+            Vector2 last = Layout.Slot(size, size - 1, Layout.TrayY);
+            const float Rim = 0.07f;
+            warning.Plate(last + Vector2.up * 0.395f, 0.92f, Rim);
+            warning.Plate(last + Vector2.down * 0.395f, 0.92f, Rim);
+            warning.Plate(last + Vector2.left * 0.425f, Rim, 0.86f);
+            warning.Plate(last + Vector2.right * 0.425f, Rim, 0.86f);
             MeshRenderer lamp = Surface("Last slot warning", warning, 0.24f, _boardMaterial, Art.Warning);
             lamp.enabled = false;
             return lamp;
