@@ -68,7 +68,8 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 - [ ] **Cut line** (`07_VISUAL_PLAN.md` §9): everything below only with time left, in this order.
 - [x] Own Blender car with headlight-eyes, grille-mouth and 5 expressions (`07_VISUAL_PLAN.md` §4, decision 28).
 - [x] Board, garage and tray art, then HUD icons and panel (§5, §6).
-- [ ] Squash and triple particles (§7); symbols on car roofs for colour-blind players if testers confuse colours.
+- [x] Squash and triple particles (§7).
+- [ ] Symbols on car roofs for colour-blind players, only if testers confuse colours.
 
 **Done when:** real players feel the difficulty rise, and win level 1 without instructions.
 

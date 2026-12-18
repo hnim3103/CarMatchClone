@@ -18,9 +18,10 @@ Tap a car that has a road out to send it to the tray. Three cars of the same col
 - Tap to drive out, colour grouping in the tray, triples, win and loss, and garages.
 - 4 boosters (Undo, Shuffle, + Slot, Magnet) with saved uses, level progress, and new colours on replay.
 - Sound effects with a mute button.
-- The rules are covered by 99 automated tests. A stress test taps through all 5 levels at 3 speeds and finds no overlapping, stuck or misplaced cars.
+- The rules are covered by 99 automated tests. In a replay of 225 games on the 5 levels and their variants, every game settled, no cars overlapped and all parked in the order they were tapped.
 
 **Does not work yet:**
+- When cars are tapped 10 or more times per second, some wait over 1.5 seconds before they can park. It did not happen at 5 taps per second or slower.
 - When two cars meet head-on on a one-lane road, the one tapped first may briefly drive through the other. I chose that over letting them block each other.
 - [Add what is still missing on the day: phone check, playtest, APK]
 
