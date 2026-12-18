@@ -15,6 +15,9 @@ namespace CarMatch.Game {
         static readonly Rect StartButton = new Rect(402, 10, 124, 46);
         static readonly Rect MuteButton = new Rect(402, 62, 124, 40);
         static readonly Rect Panel = new Rect(64, 365, 412, 200);
+        static readonly Rect LeftButton = new Rect(92, 492, 168, 52);
+        static readonly Rect RightButton = new Rect(280, 492, 168, 52);
+        static readonly Rect RetryAlone = new Rect(186, 492, 168, 52);
         static readonly string[] Names = { "Undo", "Shuffle", "+ Slot", "Magnet" };
         readonly int[] _uses = new int[Names.Length];
         readonly bool[] _available = new bool[Names.Length];
@@ -65,8 +68,14 @@ namespace CarMatch.Game {
             return new Rect(12 + 130 * i + shake, 870, 126, 72);
         }
 
+        static Vector2 ToGui(Vector2 screenPos) {
+            return (new Vector2(screenPos.x, Screen.height - screenPos.y) - Layout.Margin) / Layout.Scale;
+        }
+
+        bool BoosterEnabled(int i) => _available[i] && !_result && !_confirm;
+
         public bool Contains(Vector2 screenPos) {
-            Vector2 gui = (new Vector2(screenPos.x, Screen.height - screenPos.y) - Layout.Margin) / Layout.Scale;
+            Vector2 gui = ToGui(screenPos);
             if (_confirm || (_result && Panel.Contains(gui)) || StartButton.Contains(gui) || MuteButton.Contains(gui)) {
                 return true;
             }
@@ -78,6 +87,57 @@ namespace CarMatch.Game {
             return false;
         }
 
+        // The project reads input only through the Input System, and IMGUI clicks did not arrive in Play,
+        // so the controller passes each press here; OnGUI only draws. Returns true if a button took it.
+        public bool Press(Vector2 screenPos) {
+            if (_level == null) {
+                return false;
+            }
+            Vector2 gui = ToGui(screenPos);
+            if (_confirm) {
+                if (LeftButton.Contains(gui)) {
+                    _confirm = false;
+                    ButtonClicked?.Invoke();
+                    return true;
+                }
+                if (RightButton.Contains(gui)) {
+                    ButtonClicked?.Invoke();
+                    StartOverPressed?.Invoke();
+                    return true;
+                }
+            }
+            else if (_result) {
+                if ((_won ? LeftButton : RetryAlone).Contains(gui)) {
+                    ButtonClicked?.Invoke();
+                    RetryPressed?.Invoke();
+                    return true;
+                }
+                if (_won && RightButton.Contains(gui)) {
+                    ButtonClicked?.Invoke();
+                    NextPressed?.Invoke();
+                    return true;
+                }
+            }
+            if (StartButton.Contains(gui)) {
+                _confirm = true;
+                ButtonClicked?.Invoke();
+                return true;
+            }
+            if (MuteButton.Contains(gui)) {
+                MutePressed?.Invoke();
+                ButtonClicked?.Invoke();
+                return true;
+            }
+            for (int i = 0; i < Names.Length; i++) {
+                if (BoosterEnabled(i) && BoosterButton(i).Contains(gui)) {
+                    BoosterPressed?.Invoke((Booster)i);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // GUI.Button is kept for its look and hover state; its return value is ignored because Press acts.
         void OnGUI() {
             if (_level == null) {
                 return;
@@ -92,19 +152,11 @@ namespace CarMatch.Game {
             bool enabled = GUI.enabled;
             GUI.matrix = Matrix4x4.TRS(Layout.Margin, Quaternion.identity, new Vector3(Layout.Scale, Layout.Scale, 1));
             GUI.Label(new Rect(12, 8, 160, 50), _level, _heading);
-            if (GUI.Button(StartButton, "Start over", _small)) {
-                _confirm = true;
-                ButtonClicked?.Invoke();
-            }
-            if (GUI.Button(MuteButton, _muted ? "Sound off" : "Sound on", _small)) {
-                MutePressed?.Invoke();
-                ButtonClicked?.Invoke();
-            }
+            GUI.Button(StartButton, "Start over", _small);
+            GUI.Button(MuteButton, _muted ? "Sound off" : "Sound on", _small);
             for (int i = 0; i < Names.Length; i++) {
-                GUI.enabled = enabled && _available[i] && !_result && !_confirm;
-                if (GUI.Button(BoosterButton(i), $"{Names[i]}\n{_uses[i]}", _button)) {
-                    BoosterPressed?.Invoke((Booster)i);
-                }
+                GUI.enabled = enabled && BoosterEnabled(i);
+                GUI.Button(BoosterButton(i), $"{Names[i]}\n{_uses[i]}", _button);
             }
             GUI.enabled = enabled;
             if (_confirm || _result) {
@@ -115,19 +167,11 @@ namespace CarMatch.Game {
 
         void DrawPanel() {
             GUI.Box(Panel, GUIContent.none);
-            var left = new Rect(92, 492, 168, 52);
-            var right = new Rect(280, 492, 168, 52);
-            var title = new Rect(72, 378, 396, 60);
+            Rect title = new Rect(72, 378, 396, 60);
             if (_confirm) {
                 GUI.Label(title, "Reset all progress?", _heading);
-                if (GUI.Button(left, "Cancel", _button)) {
-                    _confirm = false;
-                    ButtonClicked?.Invoke();
-                }
-                if (GUI.Button(right, "Start over", _button)) {
-                    ButtonClicked?.Invoke();
-                    StartOverPressed?.Invoke();
-                }
+                GUI.Button(LeftButton, "Cancel", _button);
+                GUI.Button(RightButton, "Start over", _button);
                 return;
             }
 
@@ -135,13 +179,9 @@ namespace CarMatch.Game {
             if (_reward.HasValue) {
                 GUI.Label(new Rect(72, 434, 396, 45), $"+1 {Names[(int)_reward.Value]}", _heading);
             }
-            if (GUI.Button(_won ? left : new Rect(186, 492, 168, 52), "Retry", _button)) {
-                ButtonClicked?.Invoke();
-                RetryPressed?.Invoke();
-            }
-            if (_won && GUI.Button(right, "Next", _button)) {
-                ButtonClicked?.Invoke();
-                NextPressed?.Invoke();
+            GUI.Button(_won ? LeftButton : RetryAlone, "Retry", _button);
+            if (_won) {
+                GUI.Button(RightButton, "Next", _button);
             }
         }
     }
