@@ -19,11 +19,11 @@ I chose Car Match because the only control is a tap, so I could make it feel smo
 - 4 boosters (Undo, Shuffle, + Slot, Magnet) with saved uses, level progress, and new colours on replay.
 - Sound effects with a mute button.
 - The rules are covered by 99 automated tests. In a replay of 225 games on the 5 levels and their variants, every game settled, no cars overlapped and all parked in the order they were tapped.
+- The web build was played from level 1 to level 5 by a script in desktop Chrome at phone size, with no errors. All 4 boosters, the mute button and saved booster uses were checked there too.
 
 **Does not work yet:**
 - When cars are tapped 10 or more times per second, some wait over 1.5 seconds before they can park. It did not happen at 5 taps per second or slower.
 - When two cars meet head-on on a one-lane road, the one tapped first may briefly drive through the other. I chose that over letting them block each other.
-- The web version is not confirmed yet. In the first web build no cars appeared, because their paint came from a material that only exists in the Unity Editor. The cause is fixed in the code, but the game has not been rebuilt since.
 - It has not been tested on a real phone or with new players yet, and there is no APK.
 
 ## 3. How is level 5 harder than level 1, and how did I raise the difficulty?
