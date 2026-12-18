@@ -36,7 +36,7 @@
 | 31 | Sound plan `08_SFX_PLAN.md` accepted; the core sounds (tap, park, blocked, merge, win, lose, button) sit above the visual cut line in V6, booster and garage sounds below it | Sound gives more feel per hour than art. All 14 shipped together. The ElevenLabs takes sounded poor in Play, so they were swapped for Kenney CC0 clips (user's choice, 16 Dec) |
 | 32 | Cars show eyes only when they have a road out; cars turn and follow cells through a lane above the tray | The user asked to see at a glance which cars can move and to see their route into the tray |
 | 33 | Accepted cars depart concurrently and yield in tap order. Drops wait for a physically empty pad. | The user chose a brief pass through a younger car over deadlock on a one-car-wide road. |
-| 34 | Cars reach the tray in the order they were tapped: an earlier car speeds up (at most 3 times) and a later one may not drop before it | A later car with a shorter road parked first and left an empty slot waiting for the earlier one. Parked cars open a slot only for the next arrival, just before it drops. The whole game also runs faster: cars 1.5 times, triples and tray closing to match |
+| 34 | Cars reach the tray in the order they were tapped: an earlier car speeds up (at most 2 times) and a later one may not drop before it | A later car with a shorter road parked first and left an empty slot waiting for the earlier one. Parked cars open a slot only for the next arrival, just before it drops. Triples and tray closing are faster too. A limit of 3 times looked too fast in play; the order does not depend on the speed |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |

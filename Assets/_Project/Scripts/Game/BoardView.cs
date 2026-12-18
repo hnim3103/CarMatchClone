@@ -43,7 +43,7 @@ namespace CarMatch.Game {
         int[] _slots;
         Trio[] _membership;
         const float Clearance = 0.8f;
-        const float MaxDriveRate = 3f;
+        const float MaxDriveRate = 2f; // Sets how fast the game looks: queued cars mostly drive at this limit.
         const float MaxFrameTravel = 0.59999f; // Leave room for position rounding.
         const float ArrivalGap = 0.05f;
         const float QueuedTripTime = 0.32f;

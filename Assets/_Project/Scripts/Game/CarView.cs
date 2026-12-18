@@ -19,7 +19,7 @@ namespace CarMatch.Game {
         const float SquashTime = 0.16f;
         const float Squash = 0.18f;
         const float ShakeTime = 0.16f;
-        internal const float RoadSpeed = 18f; // cells per second along a road
+        internal const float RoadSpeed = 12f; // cells per second along a road
         const float CellSurface = 0.21f;
         static readonly Vector3 CubeSize = new Vector3(0.78f, 0.8f, 0.26f);
         static GameObject _model;
