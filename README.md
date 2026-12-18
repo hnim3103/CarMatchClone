@@ -18,11 +18,12 @@ I chose Car Match because the only control is a tap, so I could make it feel smo
 - Sound effects with a mute button.
 - The rules are covered by 103 automated tests. In a replay of 225 games on the 5 levels and their variants, every game settled, no cars overlapped and all parked in the order they were tapped.
 - The web build was played from level 1 to level 5 by a script in desktop Chrome at phone size, with no errors. All 4 boosters, the mute button and saved booster uses were checked there too.
+- The web build was also opened and played on one real phone, with no problems found.
 
 **Does not work yet:**
 - When cars are tapped 10 or more times per second, some wait over 1.5 seconds before they can park. It did not happen at 5 taps per second or slower.
 - When two cars meet head-on on a one-lane road, the one tapped first may briefly drive through the other. I chose that over letting them block each other.
-- It has not been tested on a real phone or with new players yet, and there is no APK.
+- It has not been tested on other phone models or with new players yet, and there is no APK.
 
 ## 3. How is level 5 harder than level 1, and how did I raise the difficulty?
 Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From level 2 on, each level aims for 1.3 more than the one before.
