@@ -7,6 +7,8 @@ namespace CarMatch.Game {
 
     public sealed class CarView : MonoBehaviour {
         internal const float DriveTime = 0.2f;
+        // Per pad. Quick, so a triple clears and the gap closes without holding up the next tap.
+        const float TraySlideTime = 0.09f;
         internal const float PopTime = 0.12f;
         const float BlinkTime = 0.12f;
         const float SettleTime = 0.1f;
@@ -219,7 +221,7 @@ namespace CarMatch.Game {
                 return;
             }
             BeginDrive();
-            // Steady speed, one slot per DriveTime: a fixed time made long slides overtake the cars beside them.
+            // Steady speed, a set time per slot: a fixed time made long slides overtake the cars beside them.
             Vector3 at = transform.localPosition;
             if (at.y == Layout.TrayY && target.y != at.y && target.x != at.x) {
                 float turnY = target.y > at.y ? Layout.LaneY : target.y;
@@ -234,7 +236,9 @@ namespace CarMatch.Game {
 
         void StartTransferLeg() {
             Vector3 next = _route.Dequeue();
-            StartLeg(next, DriveTime * Mathf.Max(1f, Vector3.Distance(transform.localPosition, next)));
+            Vector3 at = transform.localPosition;
+            bool traySlide = at.y == Layout.TrayY && next.y == Layout.TrayY;
+            StartLeg(next, (traySlide ? TraySlideTime : DriveTime) * Mathf.Max(1f, Vector3.Distance(at, next)));
         }
 
         internal void DriveToSlot(IReadOnlyList<Vector3> road, Vector3 slot) {
