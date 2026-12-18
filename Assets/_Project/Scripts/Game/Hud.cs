@@ -13,6 +13,7 @@ namespace CarMatch.Game {
         // Any panel or menu button, so the controller can play one click sound for all of them.
         public event Action ButtonClicked;
 
+        static readonly Rect RetryButton = new Rect(8, 12, 74, 84);
         static readonly Rect StartButton = new Rect(380, 12, 74, 84);
         static readonly Rect MuteButton = new Rect(458, 12, 74, 84);
         static readonly Rect Panel = new Rect(64, 365, 412, 200);
@@ -150,7 +151,8 @@ namespace CarMatch.Game {
 
         public bool Contains(Vector2 screenPos) {
             Vector2 gui = ToGui(screenPos);
-            if (_confirm || (_result && Panel.Contains(gui)) || StartButton.Contains(gui) || MuteButton.Contains(gui)) {
+            if (_confirm || (_result && Panel.Contains(gui)) || RetryButton.Contains(gui)
+                || StartButton.Contains(gui) || MuteButton.Contains(gui)) {
                 return true;
             }
             for (int i = 0; i < Names.Length; i++) {
@@ -193,6 +195,11 @@ namespace CarMatch.Game {
                     return true;
                 }
             }
+            if (!_confirm && RetryButton.Contains(gui)) {
+                ButtonClicked?.Invoke();
+                RetryPressed?.Invoke();
+                return true;
+            }
             if (StartButton.Contains(gui)) {
                 _confirm = true;
                 ButtonClicked?.Invoke();
@@ -227,6 +234,7 @@ namespace CarMatch.Game {
             GUI.color = Color.white;
             GUI.DrawTexture(LevelPill, _pill);
             GUI.Label(LevelPill, _level, _heading);
+            RoundButton(RetryButton, _restart, Retry);
             RoundButton(StartButton, _restart, StartOver);
             RoundButton(MuteButton, _muted ? _speakerOff : _speakerOn, _muted ? SoundOff : SoundOn);
             Pointer pointer = Pointer.current;
