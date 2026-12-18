@@ -8,8 +8,8 @@ namespace CarMatch.Game {
     public sealed class CarView : MonoBehaviour {
         internal const float DriveTime = 0.2f;
         // Per pad. Quick, so a triple clears and the gap closes without holding up the next tap.
-        const float TraySlideTime = 0.09f;
-        internal const float PopTime = 0.12f;
+        const float TraySlideTime = 0.06f;
+        internal const float PopTime = 0.10f;
         const float BlinkTime = 0.12f;
         const float SettleTime = 0.1f;
         const float TurnSpeed = 180f / 0.08f;
@@ -19,7 +19,7 @@ namespace CarMatch.Game {
         const float SquashTime = 0.16f;
         const float Squash = 0.18f;
         const float ShakeTime = 0.16f;
-        const float RoadSpeed = 12f; // cells per second along a road
+        internal const float RoadSpeed = 18f; // cells per second along a road
         const float CellSurface = 0.21f;
         static readonly Vector3 CubeSize = new Vector3(0.78f, 0.8f, 0.26f);
         static GameObject _model;
@@ -36,12 +36,13 @@ namespace CarMatch.Game {
         Quaternion _turnHeading;
         bool _laneDrive;
         internal int GarageReleaseRank { get; set; }
+        internal int ApproachPad { get; set; } = -1;
         internal int TapRank { get; set; }
         internal bool InTransit => _popLeft == 0 && (_laneDrive || _driveLeft > 0);
         internal bool Incoming => _laneDrive;
         internal bool Descending => _laneDrive && _driveLeft > 0 && _target.y == Layout.TrayY && _from.y == Layout.LaneY;
         internal Vector3 LegEnd => _driveLeft > 0 ? _target : transform.localPosition;
-        internal Queue<Vector3>.Enumerator RemainingRoad() => _route.GetEnumerator();
+        internal Queue<Vector3> RemainingRoad => _route;
         internal float ExitX { get; private set; }
         internal bool ExitApproach => _laneDrive && _route.Count == 0 && _target.y == Layout.LaneY && _from.y != Layout.LaneY;
         internal Face Expression => _face;
