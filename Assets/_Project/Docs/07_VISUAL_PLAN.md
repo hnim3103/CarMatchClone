@@ -78,6 +78,8 @@ Restore idle when transient feedback ends. Loss takes priority over timers and e
 
 **Done when.** In Play on a level with a garage, its count falls as a car exits and stays readable at zero. Walls are distinct from open roads. Reach 6/7 and observe only the final pad blink. Use + Slot and tap a waiting car. Compare small and large grids at 9:16 for clipping and obscured cars.
 
+**As built (16 Dec).** A tiled slate ground surrounds a warmer paved plaza. Low cream curbs trace road boundaries and walls. One rounded tray has seven places and six dividers. Only the last place flashes at 6/7, and waiting cars park directly on the ground.
+
 ## 6. HUD restyle
 
 **Build.** Keep IMGUI for the game HUD through V7. Reuse its existing button rectangles, Layout.Scale, Layout.Margin and Hud.Contains. Draw the four icons with their names and live use counts. Use strong text contrast and a visibly dim unavailable state. Reuse a sliced panel skin for win, loss and reset confirmation. Keep Retry, Next, reward text and Start over wired to their existing actions. Cache textures and styles outside the per-frame drawing path.
@@ -85,6 +87,8 @@ Restore idle when transient feedback ends. Loss takes priority over timers and e
 **Files touched.** `Scripts/Game/Hud.cs`, `Resources/Visuals/UI/` for skin and icons. If the optional display font is selected, add `Art/Fonts/` with its OFL, generate the menu TMP font asset and credit the root README.
 
 **Done when.** In Play press each booster while available, check its count after use and try a dim button. Taps on the HUD never take a car behind it. Win and lose, verify the appropriate actions and reward line, then open Start over and cancel. Labels and digits fit at phone width.
+
+**As built (16 Dec).** The level pill, captioned round controls, four illustrated booster buttons and ribbon panels use original Pillow art. Counts sit in corner badges. IMGUI draws the controls at the same reference rectangles used by the Input System.
 
 ## 7. V6 feel pass
 

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace CarMatch.Game {
     public static class Art {
         public static readonly Color Wall = new Color32(48, 53, 66, 255);
-        public static readonly Color Road = new Color32(128, 141, 151, 255);
+        public static readonly Color Curb = new Color32(232, 222, 192, 255);
         public static readonly Color Garage = new Color32(63, 81, 104, 255);
         public static readonly Color Tray = new Color32(86, 122, 141, 255);
 
