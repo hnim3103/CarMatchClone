@@ -10,7 +10,7 @@ Work in order. Tick a task only when its "Done when" line is true.
 - [x] Menu Car Match > Create Game Scene, press Play, set the Game window to 9:16.
 - [x] Test Runner > EditMode > Run All.
 - [x] Create a **public** GitHub repo. Check that `Library/`, `Temp/` and `Logs/` are not committed. `.meta` files must be committed.
-- [ ] Make a trial WebGL build, put it online, open it on a phone. **Deferred (16 Dec): do it before V7; V1 may start without it.**
+- [x] Make a trial WebGL build, put it online, open it on a phone. **Deferred (16 Dec): do it before V7; V1 may start without it.** Done 18 Dec: online, opened on a phone by the user, no problems found.
 
 **Done when:** the Console shows no errors, tests pass, and a link plays on a phone.
 **Do not start V1 before V0 passes.** The project has never been opened in real Unity; this is the biggest risk.
@@ -64,7 +64,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 
 ## V6. Playtest and feel (17 Dec)
 - [ ] At least 2 people who have never played. Record them in the table in `05_TEST_PLAN.md`.
-- [ ] Tune car speed, squash and match effects. Check on a real phone.
+- [x] Tune car speed, squash and match effects. Check on a real phone. Phone checked by the user on 18 Dec.
 - [x] Sound effects (`08_SFX_PLAN.md`, decision 31): 14 sounds (Kenney CC0, after the ElevenLabs takes were rejected), `SfxPlayer` wired to the existing events, a mute button.
 - [ ] **Cut line** (`07_VISUAL_PLAN.md` §9): everything below only with time left, in this order.
 - [x] Own Blender car with headlight-eyes, grille-mouth and 5 expressions (`07_VISUAL_PLAN.md` §4, decision 28).
