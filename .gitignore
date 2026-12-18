@@ -38,3 +38,6 @@ Thumbs.db
 # .NET tool output
 Tools/**/bin/
 Tools/**/obj/
+
+# Unity generates every other .csproj; this one is ours and the README needs it.
+!Tools/LevelCli/LevelCli.csproj

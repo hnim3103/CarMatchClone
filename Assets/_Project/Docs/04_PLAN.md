@@ -45,6 +45,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 - [x] Build the tool described in section 7 of `03_LEVELS_AND_DIFFICULTY.md`. Menu Car Match > Level Tool; compiled against Unity's DLLs, not yet clicked through in the Editor.
 - [x] Remake the 5 levels from the D table. Made with `Tools/LevelCli` (commands and seeds in its README); careless wins 100 / 88.8 / 71.9 / 42.1 / 16.9 %.
 - [x] Add a temporary level 6 to prove no code change is needed, then delete it. Done 16 Dec with a temporary walled test level (id 0): it loaded and played in Play mode with no `.cs` change, then was deleted.
+- [x] Warn in the level tool about boards with one forced order or with colours in clumps (added 18 Dec, decision 35).
 
 **Done when:** all 5 levels are accepted, and level 6 ran without changing any `.cs` file.
 
@@ -74,7 +75,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** real players feel the difficulty rise, and win level 1 without instructions.
 
 ## V7. Submission (evening 17 Dec, morning 18 Dec)
-- [ ] README answers all 4 questions; AI log has 5–15 lines; assets are credited.
+- [x] README answers all 4 questions; AI log has 5–15 lines; assets are credited.
 - [ ] APK, 1-minute video (the video is optional).
 - [ ] Open the link in a private window on another machine. The repo opens without signing in.
 - [ ] Name it `Code_Builder_FullName`, following the assignment's example `LA-999999_Builder_NguyenVanA`, and submit through the TA's link.

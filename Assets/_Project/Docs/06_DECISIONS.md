@@ -37,6 +37,7 @@
 | 32 | Cars show eyes only when they have a road out; cars turn and follow cells through a lane above the tray | The user asked to see at a glance which cars can move and to see their route into the tray |
 | 33 | Accepted cars depart concurrently and yield in tap order. Drops wait for a physically empty pad. | The user chose a brief pass through a younger car over deadlock on a one-car-wide road. |
 | 34 | Cars reach the tray in the order they were tapped: an earlier car speeds up (at most 2 times) and a later one may not drop before it | A later car with a shorter road parked first and left an empty slot waiting for the earlier one. Parked cars open a slot only for the next arrival, just before it drops. Triples and tray closing are faster too. A limit of 3 times looked too fast in play; the order does not depend on the speed |
+| 35 | The level tool warns when more than 20% of choices have only one safe car, when there is no choice at all, and when fewer than 1% of shuffles have as many same-colour neighbours. It never rejects a level for this | Win rates alone can pass a board with one forced order or with its colours in clumps. The limits are our estimate until real players have tested them |
 
 ## Open: implemented as proposed in V1, confirm or change
 | Id | Question | Proposal (what the code does now) |

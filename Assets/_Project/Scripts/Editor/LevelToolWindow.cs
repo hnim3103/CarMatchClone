@@ -107,6 +107,7 @@ namespace CarMatch.EditorTools {
             _path = path;
             _dirty = dirty;
             _check = null;
+            _reviews.Clear();
             _generatedPass = false;
             _message = null;
             GUI.FocusControl(null);
@@ -117,6 +118,7 @@ namespace CarMatch.EditorTools {
             _level.variants = Array.Empty<VariantData>();
             _dirty = true;
             _check = null;
+            _reviews.Clear();
             _generatedPass = false;
             _message = null;
         }

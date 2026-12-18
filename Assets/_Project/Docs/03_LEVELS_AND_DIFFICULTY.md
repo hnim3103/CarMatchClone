@@ -74,6 +74,25 @@ Tested on 2,500 boards with 4–5 colours. Share of difficulty explained on boar
 
 Use these factors only to steer the generator. To make a level harder: put more cars in garages, narrow the roads, bury needed cars deeper. A bigger grid adds little by itself.
 
+### What one change does
+Measured on 18 Dec: 60 random solvable boards per row, 400 careless games per board. Start: 6×7 grid, 5 colours, 1 garage of 3 cars, 20% walls. Only the named setting changes.
+
+| Change | Typical (median) careless win rate | Middle half of the boards |
+|---|---|---|
+| None | 84% | 68–97% |
+| 3 colours | 100% | 100% |
+| 4 colours | 100% | 94–100% |
+| No walls | 99% | 96–100% |
+| 10% walls | 96% | 87–99% |
+| 30% walls | 76% | 55–93% |
+| No garage | 89% | 73–96% |
+| 3 garages | 75% | 47–93% |
+| 1 garage of 9 cars | 71% | 36–86% |
+| 8×10 grid | 91% | 82–97% |
+
+- The fifth colour and the walls matter most, then hidden cars. A bigger grid alone makes a level **easier**, because more cars are free to leave.
+- Boards with the same settings differ widely. The settings make hard boards possible; the D target picks them. That is why each level is chosen by its measured win rate.
+
 ## 4. The careful player: hard, or just luck?
 For each possible move, this simulated player imagines 16 outcomes, reshuffling the colours still hidden in garages each time, then picks the move that wins most often. It never sees the real order.
 
@@ -100,6 +119,8 @@ For each possible move, this simulated player imagines 16 outcomes, reshuffling 
 4. The careful player reaches the minimum.
 5. Make about 10 variants by swapping a few cars in the top half of the grid and in garages. Each variant must pass steps 1, 2 and 4 and stay within 5 points of the original. If too few pass, replays only change colours.
 6. Real people play it. **If they disagree with the simulation, trust the people.**
+
+The tool also warns, without rejecting, about boards with too few safe choices or with colours in clumps (decision 35).
 
 Variants must be made in the tool. A quick check during play with 300 games was tried: on the draft of level 4, only 26 of 40 variants were really within 5 points.
 
