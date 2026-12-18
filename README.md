@@ -2,7 +2,7 @@
 
 A rebuild of the core mechanic of Car Match – Traffic Puzzle (Grand Games), made for the Builder take-home assignment.
 
-- **Play:** [WebGL link]
+- **Play:** https://hnim3103.github.io/CarMatchClone/
 - **APK:** [link, if any]
 - **Video:** [link, if any]
 
@@ -37,9 +37,9 @@ Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From lev
 | 4 | 5 | 2 | 0.32 | |
 | 5 | 5 | 3 | 1.59 | |
 
-Level 1 has 9 cars in 2 colours and cannot be lost: 2 colours can never fill the tray without a triple. Level 5 has 63 cars in 5 colours. Nine of them wait in 3 garages, where the player cannot see their colours, and 18 walls make the roads narrow. The player has to open a road to the cars they need while keeping tray slots free for whatever leaves a garage.
+Level 1 has 9 cars in 2 colours and cannot be lost: 2 colours can never fill the tray without a triple. Level 5 has 60 cars in 5 colours. Nine of them come out of 3 garages one at a time, and the player cannot see their colours before that, and 18 walls make the roads narrow. The player has to open a road to the cars they need while keeping tray slots free for whatever leaves a garage.
 
-It is hard, but not down to luck. A simulated player who taps carelessly wins level 1 every time and level 5 only 17% of the time. One who plans ahead won level 5 in all 100 test games.
+It is hard, but not down to luck. A simulated player who only matches colours already in the tray, without looking ahead, wins level 1 every time and level 5 only 17% of the time. One who plans ahead won level 5 in all 100 test games.
 
 ## 4. With one more week, what would I do first?
 I would watch about 10 new players and count how often each one loses each level. The difficulty numbers above come from simulated players, so I do not know yet whether real people feel the same steady rise. Where they disagree, I would change the level to match the people, using the level tool.
