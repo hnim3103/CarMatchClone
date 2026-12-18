@@ -40,6 +40,7 @@ Paths are relative to `Assets/_Project/Scripts` unless they start elsewhere.
 | `Core/Difficulty.cs` | The careless and careful simulated players and the D formula |
 | `Core/LevelGenerator.cs` | Makes random levels and filters them |
 | `Core/LevelAcceptance.cs` | The acceptance steps of section 6 of `03_LEVELS_AND_DIFFICULTY.md`, with readable reasons |
+| `Core/LevelReview.cs` | Warnings for the level tool: too few safe choices, colours in clumps (decision 35) |
 | `Core/LevelVariant.cs` | Changes a level when it is replayed |
 | `Core/Palette.cs` | The 10 colour letters and the banned pairs |
 | `Game/MenuController.cs` | Opens Game when the player presses PLAY |

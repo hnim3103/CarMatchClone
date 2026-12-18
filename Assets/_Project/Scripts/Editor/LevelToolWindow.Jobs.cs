@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CarMatch.Core;
 using UnityEditor;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace CarMatch.EditorTools {
         bool _noTarget = true;
         int _variantCount = 10;
         AcceptanceReport _check;
+        readonly List<(string board, LevelReview review)> _reviews = new List<(string board, LevelReview review)>();
         bool _generatedPass;
         string _job;
         string _phase;
@@ -46,6 +48,7 @@ namespace CarMatch.EditorTools {
             _noTarget = EditorGUILayout.Toggle("Check without a D target", _noTarget);
             if (EditorGUI.EndChangeCheck()) {
                 _check = null;
+                _reviews.Clear();
                 _generatedPass = false;
                 _message = null;
             }
@@ -58,6 +61,7 @@ namespace CarMatch.EditorTools {
                 }
             }
             DrawReport();
+            DrawReviews();
             EditorGUILayout.LabelField($"Replay variants ({_level.variants.Length} stored)", EditorStyles.boldLabel);
             _variantCount = Math.Max(0, EditorGUILayout.IntField("Count", _variantCount));
             using (new EditorGUI.DisabledScope(!valid)) {
@@ -121,10 +125,12 @@ namespace CarMatch.EditorTools {
             _generatedPass = true;
             _noTarget = false;
             _message = "Generated level passed.";
+            Review();
         }
 
         void Check() {
             _generatedPass = false;
+            _reviews.Clear();
             long polls = 0;
             _phase = "Validating and solving";
             _check = LevelAcceptance.Check(_level, Settings(), () => {
@@ -151,6 +157,33 @@ namespace CarMatch.EditorTools {
             if (_check.Passed) {
                 _level.report = LevelAcceptance.ToReport(_level, _check);
                 _dirty = true;
+                Review();
+            }
+        }
+
+        // Advice only: it never changes whether the level passed.
+        void Review() {
+            _reviews.Clear();
+            try {
+                for (int i = -1; i < _level.variants.Length; i++) {
+                    _phase = "Reviewing choices and colour groups";
+                    _progress = (i + 1f) / (_level.variants.Length + 1);
+                    LevelData board = i < 0 ? _level : _level.WithVariant(i);
+                    _reviews.Add((i < 0 ? "Level" : $"Variant {i + 1}", LevelReview.Measure(board, _settings.Seed, cancelled: Cancelled)));
+                }
+            }
+            catch (OperationCanceledException) {
+                // Boards already reviewed stay on screen.
+            }
+        }
+
+        void DrawReviews() {
+            foreach ((string board, LevelReview review) in _reviews) {
+                EditorGUILayout.LabelField($"{board}: {review.Forced} of {review.Decisions} choices had one safe car, "
+                    + $"{review.SamePairs} same-colour neighbours ({review.ShuffledPairs:F1} by chance)");
+                foreach (string warning in review.Warnings()) {
+                    EditorGUILayout.HelpBox($"{board}: {warning}", MessageType.Warning);
+                }
             }
         }
 
@@ -219,6 +252,7 @@ namespace CarMatch.EditorTools {
                 _level.variants = variants;
                 _dirty = true;
                 _message = $"Stored {variants.Length} of {_variantCount} requested variants.";
+                Review();
             }
         }
     }

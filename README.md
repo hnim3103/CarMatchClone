@@ -18,7 +18,7 @@ I chose Car Match because the only control is a tap, so I could make it feel smo
 - Tap to drive out, colour grouping in the tray, triples, win and loss, and garages.
 - 4 boosters (Undo, Shuffle, + Slot, Magnet) with saved uses, level progress, and new colours on replay.
 - Sound effects with a mute button.
-- The rules are covered by 99 automated tests. In a replay of 225 games on the 5 levels and their variants, every game settled, no cars overlapped and all parked in the order they were tapped.
+- The rules are covered by 103 automated tests. In a replay of 225 games on the 5 levels and their variants, every game settled, no cars overlapped and all parked in the order they were tapped.
 - The web build was played from level 1 to level 5 by a script in desktop Chrome at phone size, with no errors. All 4 boosters, the mute button and saved booster uses were checked there too.
 
 **Does not work yet:**
@@ -29,13 +29,15 @@ I chose Car Match because the only control is a tap, so I could make it feel smo
 ## 3. How is level 5 harder than level 1, and how did I raise the difficulty?
 Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From level 2 on, each level aims for 1.3 more than the one before.
 
-| Level | Colours | Garages | Measured D | Average losses, real players |
-|---|---|---|---|---|
-| 1 | 2 | 0 | -8.70 | |
-| 2 | 4 | 0 | -2.07 | |
-| 3 | 5 | 1 | -0.94 | |
-| 4 | 5 | 2 | 0.32 | |
-| 5 | 5 | 3 | 1.59 | |
+| Level | What is new | Cars | Colours | Walls | Garages | Wins by only matching the tray | Measured D | Average losses, real players |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Tap cars, match 3 | 9 | 2 | 0 | 0 | 100% | -8.70 | |
+| 2 | Four colours: the tray can fill up | 24 | 4 | 2 | 0 | 89% | -2.07 | |
+| 3 | A fifth colour and the first garage | 33 | 5 | 5 | 1 | 72% | -0.94 | |
+| 4 | Narrow roads and a second garage | 42 | 5 | 13 | 2 | 42% | 0.32 | |
+| 5 | Everything together, three garages | 60 | 5 | 18 | 3 | 17% | 1.59 | |
+
+I tested which changes make a board harder by changing one at a time on random boards. A fifth colour, narrow roads and hidden cars do. A bigger board alone makes it easier, because more cars are free to leave. Boards with the same settings still vary a lot, so each level is chosen by its measured win rate, not by its settings.
 
 Level 1 has 9 cars in 2 colours and cannot be lost: 2 colours can never fill the tray without a triple. Level 5 has 60 cars in 5 colours. Nine of them come out of 3 garages one at a time, and the player cannot see their colours before that, and 18 walls make the roads narrow. The player has to open a road to the cars they need while keeping tray slots free for whatever leaves a garage.
 
