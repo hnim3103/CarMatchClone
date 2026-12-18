@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Car Match</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #212730; }
+      body { display: flex; justify-content: center; }
+      /* Phones fill the screen. Wider windows keep a 9:16 column that always fits the height. */
+      #game { width: min(100vw, calc(100vh * 9 / 16)); height: 100vh; outline: none; touch-action: none; }
+      @supports (height: 100dvh) {
+        #game { width: min(100vw, calc(100dvh * 9 / 16)); height: 100dvh; }
+      }
+      #status { position: fixed; top: 50%; width: 220px; color: #fff; font: 18px sans-serif; text-align: center; }
+      #track { height: 10px; margin-top: 12px; border-radius: 5px; background: #56626f; overflow: hidden; }
+      #bar { width: 0; height: 100%; background: #31ad49; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="-1"></canvas>
+    <div id="status"><span id="text">Loading…</span><div id="track"><div id="bar"></div></div></div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      const status = document.getElementById("status");
+      createUnityInstance(document.getElementById("game"), {
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      }, progress => {
+        document.getElementById("bar").style.width = 100 * progress + "%";
+      }).then(() => {
+        status.hidden = true;
+      }).catch(error => {
+        document.getElementById("text").textContent = "The game could not start: " + error;
+      });
+    </script>
+  </body>
+</html>

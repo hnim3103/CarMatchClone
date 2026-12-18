@@ -81,7 +81,7 @@ namespace CarMatch.Game {
                 GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 cube.transform.SetParent(_visual, false);
                 cube.transform.localScale = CubeSize;
-                Destroy(cube.GetComponent<Collider>());
+                Destroy(cube.GetComponent<BoxCollider>());
                 cube.GetComponent<MeshRenderer>().sharedMaterial = Art.Make(colour);
                 _visual.localPosition = new Vector3(0, -CubeSize.z * 0.5f * slope, CellSurface - CubeSize.z * 0.5f);
                 _restPosition = _visual.localPosition;

@@ -116,7 +116,8 @@ namespace CarMatch.Game {
             _root.rotation = Layout.LevelRotation;
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Quad);
             ground.name = "Paved ground";
-            Destroy(ground.GetComponent<Collider>());
+            // CreatePrimitive fails in a build unless the exact collider type is named somewhere in code.
+            Destroy(ground.GetComponent<MeshCollider>());
             ground.GetComponent<MeshRenderer>().sharedMaterial = _groundMaterial;
             _ground = ground.transform;
             _ground.SetParent(_root, false);
@@ -209,7 +210,7 @@ namespace CarMatch.Game {
             box.transform.SetParent(parent, false);
             box.transform.localPosition = point;
             box.transform.localScale = size;
-            Destroy(box.GetComponent<Collider>());
+            Destroy(box.GetComponent<BoxCollider>());
             MeshRenderer renderer = box.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = _boardMaterial;
             Tint(renderer, colour);
