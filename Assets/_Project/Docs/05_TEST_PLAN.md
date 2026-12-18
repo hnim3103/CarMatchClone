@@ -47,7 +47,7 @@
 | T6 | Lose twice, win, lose once | No reward for the streak |
 | T7 | Private window, or saving is blocked | Still playable, only progress is forgotten |
 | T8 | "Start over" | Level 1, 3 uses of each button |
-| T9 | "Retry" at the top left during a level | The same level starts again; progress stays, used boosters stay used, and it does not count as a loss |
+| T9 | "Retry" at the top left during a level | Asks "Restart this level?". Cancel goes back to the same board. Retry: the same level starts again; progress stays, used boosters stay used, and it does not count as a loss |
 
 ## Colours
 | Id | Situation | Expected |

@@ -34,6 +34,7 @@ namespace CarMatch.Game {
         static readonly GUIContent SoundOff = new GUIContent("Sound off");
         static readonly GUIContent Cancel = new GUIContent("Cancel");
         static readonly GUIContent ResetTitle = new GUIContent("Reset all progress?");
+        static readonly GUIContent RetryTitle = new GUIContent("Restart this level?");
         static readonly GUIContent Retry = new GUIContent("Retry");
         static readonly GUIContent Next = new GUIContent("Next");
         static readonly GUIContent Win = new GUIContent("You win!");
@@ -47,6 +48,7 @@ namespace CarMatch.Game {
         bool _result;
         bool _won;
         bool _confirm;
+        bool _confirmRetry; // which question the confirm panel asks: retry this level, or reset all progress
         bool _muted;
         GUIContent _reward;
         int _heldBooster = -1;
@@ -179,7 +181,7 @@ namespace CarMatch.Game {
                 }
                 if (RightButton.Contains(gui)) {
                     ButtonClicked?.Invoke();
-                    StartOverPressed?.Invoke();
+                    (_confirmRetry ? RetryPressed : StartOverPressed)?.Invoke();
                     return true;
                 }
             }
@@ -195,13 +197,15 @@ namespace CarMatch.Game {
                     return true;
                 }
             }
-            if (!_confirm && RetryButton.Contains(gui)) {
+            if (RetryButton.Contains(gui)) {
+                _confirm = true;
+                _confirmRetry = true;
                 ButtonClicked?.Invoke();
-                RetryPressed?.Invoke();
                 return true;
             }
             if (StartButton.Contains(gui)) {
                 _confirm = true;
+                _confirmRetry = false;
                 ButtonClicked?.Invoke();
                 return true;
             }
@@ -280,11 +284,11 @@ namespace CarMatch.Game {
         void DrawPanel() {
             Plate(Panel, _panel);
             GUI.DrawTexture(Ribbon, _ribbon);
-            GUIContent title = _confirm ? ResetTitle : _won ? Win : Loss;
+            GUIContent title = _confirm ? (_confirmRetry ? RetryTitle : ResetTitle) : _won ? Win : Loss;
             GUI.Label(new Rect(Ribbon.x, Ribbon.y - 3, Ribbon.width, Ribbon.height), title, _ribbonText);
             if (_confirm) {
                 ActionButton(LeftButton, Cancel);
-                ActionButton(RightButton, StartOver);
+                ActionButton(RightButton, _confirmRetry ? Retry : StartOver);
                 return;
             }
             if (_reward != null) {
