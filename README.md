@@ -1,4 +1,4 @@
-# [Your game title]
+# Car Match Clone
 
 A rebuild of the core mechanic of Car Match – Traffic Puzzle (Grand Games), made for the Builder take-home assignment.
 
@@ -10,7 +10,7 @@ A rebuild of the core mechanic of Car Match – Traffic Puzzle (Grand Games), ma
 Tap a car that has a road out to send it to the tray. Three cars of the same colour disappear. Seven cars in the tray without a triple is a loss. Clear every car to win.
 
 ## 1. Which game did I choose, and why?
-[Write this yourself, from playing all 3 games. The interviewer may ask about it.]
+I chose Car Match because the only control is a tap, so I could make it feel smooth in the time I had. It still needs planning: every car takes a place in a 7-slot tray, so a wrong tap can lose the level.
 
 ## 2. What works, and what does not?
 **Works:**
@@ -19,11 +19,12 @@ Tap a car that has a road out to send it to the tray. Three cars of the same col
 - 4 boosters (Undo, Shuffle, + Slot, Magnet) with saved uses, level progress, and new colours on replay.
 - Sound effects with a mute button.
 - The rules are covered by 99 automated tests. In a replay of 225 games on the 5 levels and their variants, every game settled, no cars overlapped and all parked in the order they were tapped.
+- The web build was played from level 1 to level 5 by a script in desktop Chrome at phone size, with no errors. All 4 boosters, the mute button and saved booster uses were checked there too.
 
 **Does not work yet:**
 - When cars are tapped 10 or more times per second, some wait over 1.5 seconds before they can park. It did not happen at 5 taps per second or slower.
 - When two cars meet head-on on a one-lane road, the one tapped first may briefly drive through the other. I chose that over letting them block each other.
-- [Add what is still missing on the day: phone check, playtest, APK]
+- It has not been tested on a real phone or with new players yet, and there is no APK.
 
 ## 3. How is level 5 harder than level 1, and how did I raise the difficulty?
 Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From level 2 on, each level aims for 1.3 more than the one before.
@@ -36,10 +37,12 @@ Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From lev
 | 4 | 5 | 2 | 0.32 | |
 | 5 | 5 | 3 | 1.59 | |
 
-[Add 2–3 sentences: what makes the player think in level 5.]
+Level 1 has 9 cars in 2 colours and cannot be lost: 2 colours can never fill the tray without a triple. Level 5 has 63 cars in 5 colours. Nine of them wait in 3 garages, where the player cannot see their colours, and 18 walls make the roads narrow. The player has to open a road to the cars they need while keeping tray slots free for whatever leaves a garage.
+
+It is hard, but not down to luck. A simulated player who taps carelessly wins level 1 every time and level 5 only 17% of the time. One who plans ahead won level 5 in all 100 test games.
 
 ## 4. With one more week, what would I do first?
-[Write this yourself: one concrete task and the reason.]
+I would watch about 10 new players and count how often each one loses each level. The difficulty numbers above come from simulated players, so I do not know yet whether real people feel the same steady rise. Where they disagree, I would change the level to match the people, using the level tool.
 
 ## Running the project
 1. Open it with Unity 6000.4.7f1.

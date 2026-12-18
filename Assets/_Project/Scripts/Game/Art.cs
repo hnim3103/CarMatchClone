@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace CarMatch.Game {
     public static class Art {
@@ -36,7 +35,8 @@ namespace CarMatch.Game {
 
         public static Material Make(Color c) {
             if (!Materials.TryGetValue(c, out Material material) || material == null) {
-                material = new Material(GraphicsSettings.currentRenderPipeline.defaultMaterial);
+                // The pipeline's defaultMaterial is null outside the Editor, so the paint is a shipped asset.
+                material = new Material(Resources.Load<Material>("Visuals/CarPaint"));
                 material.color = c;
                 material.SetColor("_BaseColor", c);
                 Materials[c] = material;
