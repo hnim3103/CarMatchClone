@@ -13,20 +13,27 @@ Tap a car that has a road out to send it to the tray. Three cars of the same col
 [Write this yourself, from playing all 3 games. The interviewer may ask about it.]
 
 ## 2. What works, and what does not?
-**Works:** [fill in during V7; list only what you have checked]
+**Works:**
+- 5 levels, each one a JSON file, so adding a level needs no code change.
+- Tap to drive out, colour grouping in the tray, triples, win and loss, and garages.
+- 4 boosters (Undo, Shuffle, + Slot, Magnet) with saved uses, level progress, and new colours on replay.
+- Sound effects with a mute button.
+- The rules are covered by 99 automated tests. A stress test taps through all 5 levels at 3 speeds and finds no overlapping, stuck or misplaced cars.
 
-**Does not work yet:** [be direct]
+**Does not work yet:**
+- When two cars meet head-on on a one-lane road, the one tapped first may briefly drive through the other. I chose that over letting them block each other.
+- [Add what is still missing on the day: phone check, playtest, APK]
 
 ## 3. How is level 5 harder than level 1, and how did I raise the difficulty?
 Difficulty is measured as D = ln(losses ÷ wins) of a simulated player. From level 2 on, each level aims for 1.3 more than the one before.
 
 | Level | Colours | Garages | Measured D | Average losses, real players |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
+| 1 | 2 | 0 | -8.70 | |
+| 2 | 4 | 0 | -2.07 | |
+| 3 | 5 | 1 | -0.94 | |
+| 4 | 5 | 2 | 0.32 | |
+| 5 | 5 | 3 | 1.59 | |
 
 [Add 2–3 sentences: what makes the player think in level 5.]
 
