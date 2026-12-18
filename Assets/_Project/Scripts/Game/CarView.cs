@@ -43,6 +43,11 @@ namespace CarMatch.Game {
         float _shakeLeft;
         float _popLeft;
 
+        internal Vector3 VisualPosition => _visual.position;
+        internal Vector3 VisualScale => _visual.localScale;
+        internal bool FaceVisible => _faceSprite != null && _faceSprite.enabled && _faceSprite.gameObject.activeInHierarchy && _faceSprite.sprite != null
+            && _faceSprite.transform.localScale.x != 0 && _faceSprite.transform.localScale.y != 0;
+
         internal void Init(int id, Color colour, Action<int> arrived) {
             _id = id;
             _arrived = arrived;

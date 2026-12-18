@@ -1,0 +1,14 @@
+{
+    "name": "CarMatch.Tests.PlayMode",
+    "rootNamespace": "CarMatch.Tests",
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "CarMatch.Core", "CarMatch.Game", "Unity.InputSystem", "Unity.InputSystem.TestFramework"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "UNITY_EDITOR"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
