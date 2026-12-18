@@ -2,7 +2,7 @@
 
 A rebuild of the core mechanic of Car Match – Traffic Puzzle (Grand Games), made for the Builder take-home assignment.
 
-- **Play:** [WebGL link]
+- **Play:** https://hnim3103.github.io/CarMatchClone/
 - **APK:** [link, if any]
 - **Video:** [link, if any]
 
