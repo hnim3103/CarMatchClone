@@ -75,7 +75,7 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 **Done when:** real players feel the difficulty rise, and win level 1 without instructions.
 
 ## V7. Submission (evening 17 Dec, morning 18 Dec)
-- [ ] README answers all 4 questions; AI log has 5–15 lines; assets are credited.
+- [x] README answers all 4 questions; AI log has 5–15 lines; assets are credited.
 - [ ] APK, 1-minute video (the video is optional).
 - [ ] Open the link in a private window on another machine. The repo opens without signing in.
 - [ ] Name it `Code_Builder_FullName`, following the assignment's example `LA-999999_Builder_NguyenVanA`, and submit through the TA's link.

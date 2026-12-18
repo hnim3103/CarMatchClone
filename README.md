@@ -3,8 +3,6 @@
 A rebuild of the core mechanic of Car Match – Traffic Puzzle (Grand Games), made for the Builder take-home assignment.
 
 - **Play:** https://hnim3103.github.io/CarMatchClone/
-- **APK:** [link, if any]
-- **Video:** [link, if any]
 
 ## How to play
 Tap a car that has a road out to send it to the tray. Three cars of the same colour disappear. Seven cars in the tray without a triple is a loss. Clear every car to win.
