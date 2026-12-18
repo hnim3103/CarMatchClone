@@ -147,6 +147,9 @@ namespace CarMatch.Tests {
                         quiet = merging || _game.View.IsBusy ? 0 : quiet + 1;
                         if (quiet >= 3) {
                             CheckSettled();
+                            if (_game.View.BurstsShown != merges || GameObject.Find("Spark") != null) {
+                                Violation("burst", $"shown={_game.View.BurstsShown} merges={merges}");
+                            }
                         }
                         bool done = state.IsWon || state.IsLost;
                         if (_frame == FrameLimit - 1 && !(done && quiet >= 3)) {
