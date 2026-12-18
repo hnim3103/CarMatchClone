@@ -13,6 +13,7 @@ namespace CarMatch.Game {
         // Any panel or menu button, so the controller can play one click sound for all of them.
         public event Action ButtonClicked;
 
+        static readonly Rect RetryButton = new Rect(8, 12, 74, 84);
         static readonly Rect StartButton = new Rect(380, 12, 74, 84);
         static readonly Rect MuteButton = new Rect(458, 12, 74, 84);
         static readonly Rect Panel = new Rect(64, 365, 412, 200);
@@ -33,6 +34,7 @@ namespace CarMatch.Game {
         static readonly GUIContent SoundOff = new GUIContent("Sound off");
         static readonly GUIContent Cancel = new GUIContent("Cancel");
         static readonly GUIContent ResetTitle = new GUIContent("Reset all progress?");
+        static readonly GUIContent RetryTitle = new GUIContent("Restart this level?");
         static readonly GUIContent Retry = new GUIContent("Retry");
         static readonly GUIContent Next = new GUIContent("Next");
         static readonly GUIContent Win = new GUIContent("You win!");
@@ -46,6 +48,7 @@ namespace CarMatch.Game {
         bool _result;
         bool _won;
         bool _confirm;
+        bool _confirmRetry; // which question the confirm panel asks: retry this level, or reset all progress
         bool _muted;
         GUIContent _reward;
         int _heldBooster = -1;
@@ -150,7 +153,8 @@ namespace CarMatch.Game {
 
         public bool Contains(Vector2 screenPos) {
             Vector2 gui = ToGui(screenPos);
-            if (_confirm || (_result && Panel.Contains(gui)) || StartButton.Contains(gui) || MuteButton.Contains(gui)) {
+            if (_confirm || (_result && Panel.Contains(gui)) || RetryButton.Contains(gui)
+                || StartButton.Contains(gui) || MuteButton.Contains(gui)) {
                 return true;
             }
             for (int i = 0; i < Names.Length; i++) {
@@ -177,7 +181,7 @@ namespace CarMatch.Game {
                 }
                 if (RightButton.Contains(gui)) {
                     ButtonClicked?.Invoke();
-                    StartOverPressed?.Invoke();
+                    (_confirmRetry ? RetryPressed : StartOverPressed)?.Invoke();
                     return true;
                 }
             }
@@ -193,8 +197,15 @@ namespace CarMatch.Game {
                     return true;
                 }
             }
+            if (RetryButton.Contains(gui)) {
+                _confirm = true;
+                _confirmRetry = true;
+                ButtonClicked?.Invoke();
+                return true;
+            }
             if (StartButton.Contains(gui)) {
                 _confirm = true;
+                _confirmRetry = false;
                 ButtonClicked?.Invoke();
                 return true;
             }
@@ -227,6 +238,7 @@ namespace CarMatch.Game {
             GUI.color = Color.white;
             GUI.DrawTexture(LevelPill, _pill);
             GUI.Label(LevelPill, _level, _heading);
+            RoundButton(RetryButton, _restart, Retry);
             RoundButton(StartButton, _restart, StartOver);
             RoundButton(MuteButton, _muted ? _speakerOff : _speakerOn, _muted ? SoundOff : SoundOn);
             Pointer pointer = Pointer.current;
@@ -272,11 +284,11 @@ namespace CarMatch.Game {
         void DrawPanel() {
             Plate(Panel, _panel);
             GUI.DrawTexture(Ribbon, _ribbon);
-            GUIContent title = _confirm ? ResetTitle : _won ? Win : Loss;
+            GUIContent title = _confirm ? (_confirmRetry ? RetryTitle : ResetTitle) : _won ? Win : Loss;
             GUI.Label(new Rect(Ribbon.x, Ribbon.y - 3, Ribbon.width, Ribbon.height), title, _ribbonText);
             if (_confirm) {
                 ActionButton(LeftButton, Cancel);
-                ActionButton(RightButton, StartOver);
+                ActionButton(RightButton, _confirmRetry ? Retry : StartOver);
                 return;
             }
             if (_reward != null) {
