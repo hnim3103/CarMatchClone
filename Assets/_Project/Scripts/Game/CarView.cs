@@ -6,16 +6,20 @@ namespace CarMatch.Game {
     public enum Face { Idle, Happy, Worried, Excited, Sad }
 
     public sealed class CarView : MonoBehaviour {
-        internal const float DriveTime = 0.2f;
-        internal const float PopTime = 0.12f;
+        internal const float DriveTime = 0.08f; // per cell: boosters and garage exits keep up with RoadSpeed
+        // Per pad. Quick, so a triple clears and the gap closes without holding up the next tap.
+        const float TraySlideTime = 0.06f;
+        internal const float PopTime = 0.10f;
         const float BlinkTime = 0.12f;
         const float SettleTime = 0.1f;
         const float TurnSpeed = 180f / 0.08f;
         const float BobHeight = 0.03f;
         const float BobHz = 10f;
         const float Stretch = 0.08f;
+        const float SquashTime = 0.16f;
+        const float Squash = 0.18f;
         const float ShakeTime = 0.16f;
-        const float RoadSpeed = 12f; // cells per second along a road
+        internal const float RoadSpeed = 12f; // cells per second along a road
         const float CellSurface = 0.21f;
         static readonly Vector3 CubeSize = new Vector3(0.78f, 0.8f, 0.26f);
         static GameObject _model;
@@ -32,12 +36,13 @@ namespace CarMatch.Game {
         Quaternion _turnHeading;
         bool _laneDrive;
         internal int GarageReleaseRank { get; set; }
+        internal int ApproachPad { get; set; } = -1;
         internal int TapRank { get; set; }
         internal bool InTransit => _popLeft == 0 && (_laneDrive || _driveLeft > 0);
         internal bool Incoming => _laneDrive;
         internal bool Descending => _laneDrive && _driveLeft > 0 && _target.y == Layout.TrayY && _from.y == Layout.LaneY;
         internal Vector3 LegEnd => _driveLeft > 0 ? _target : transform.localPosition;
-        internal Queue<Vector3>.Enumerator RemainingRoad() => _route.GetEnumerator();
+        internal Queue<Vector3> RemainingRoad => _route;
         internal float ExitX { get; private set; }
         internal bool ExitApproach => _laneDrive && _route.Count == 0 && _target.y == Layout.LaneY && _from.y != Layout.LaneY;
         internal Face Expression => _face;
@@ -217,7 +222,7 @@ namespace CarMatch.Game {
                 return;
             }
             BeginDrive();
-            // Steady speed, one slot per DriveTime: a fixed time made long slides overtake the cars beside them.
+            // Steady speed, a set time per slot: a fixed time made long slides overtake the cars beside them.
             Vector3 at = transform.localPosition;
             if (at.y == Layout.TrayY && target.y != at.y && target.x != at.x) {
                 float turnY = target.y > at.y ? Layout.LaneY : target.y;
@@ -232,7 +237,9 @@ namespace CarMatch.Game {
 
         void StartTransferLeg() {
             Vector3 next = _route.Dequeue();
-            StartLeg(next, DriveTime * Mathf.Max(1f, Vector3.Distance(transform.localPosition, next)));
+            Vector3 at = transform.localPosition;
+            bool traySlide = at.y == Layout.TrayY && next.y == Layout.TrayY;
+            StartLeg(next, (traySlide ? TraySlideTime : DriveTime) * Mathf.Max(1f, Vector3.Distance(at, next)));
         }
 
         internal void DriveToSlot(IReadOnlyList<Vector3> road, Vector3 slot) {
@@ -369,7 +376,7 @@ namespace CarMatch.Game {
                 }
                 else if (_driveLeft == 0 && (!_laneDrive || (_target.y == Layout.TrayY && _from.y == Layout.LaneY))) {
                     _laneDrive = false;
-                    _settleLeft = SettleTime;
+                    _settleLeft = SquashTime;
                     if (_face == Face.Happy) {
                         SetFace(Face.Idle);
                     }
@@ -380,7 +387,9 @@ namespace CarMatch.Game {
                 _settleLeft = Mathf.Max(0, _settleLeft - dt);
                 _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, Quaternion.identity, TurnSpeed * dt);
                 _visual.localPosition = _restPosition;
-                _visual.localScale = new Vector3(1, 1 - Stretch * Mathf.Sin(Mathf.PI * _settleLeft / SettleTime), 1);
+                float squash = Squash * Mathf.Sin(Mathf.PI * _settleLeft / SquashTime);
+                // Widening by half keeps the body inside its one-cell pad.
+                _visual.localScale = new Vector3(1 + squash * 0.5f, 1 - squash, 1);
                 if (_settleLeft == 0) {
                     ResetVisual();
                 }
