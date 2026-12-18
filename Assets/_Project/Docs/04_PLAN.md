@@ -67,8 +67,9 @@ WebGL settings: Gzip compression with **Decompression Fallback** on (GitHub Page
 - [x] Sound effects (`08_SFX_PLAN.md`, decision 31): 14 sounds (Kenney CC0, after the ElevenLabs takes were rejected), `SfxPlayer` wired to the existing events, a mute button.
 - [ ] **Cut line** (`07_VISUAL_PLAN.md` §9): everything below only with time left, in this order.
 - [x] Own Blender car with headlight-eyes, grille-mouth and 5 expressions (`07_VISUAL_PLAN.md` §4, decision 28).
-- [ ] Board, garage and tray art, then HUD icons and panel (§5, §6).
-- [ ] Squash and triple particles (§7); symbols on car roofs for colour-blind players if testers confuse colours.
+- [x] Board, garage and tray art, then HUD icons and panel (§5, §6).
+- [x] Squash and triple particles (§7).
+- [ ] Symbols on car roofs for colour-blind players, only if testers confuse colours.
 
 **Done when:** real players feel the difficulty rise, and win level 1 without instructions.
 
