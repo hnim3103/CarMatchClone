@@ -14,6 +14,8 @@ namespace CarMatch.Game {
         const float BobHeight = 0.03f;
         const float BobHz = 10f;
         const float Stretch = 0.08f;
+        const float SquashTime = 0.16f;
+        const float Squash = 0.18f;
         const float ShakeTime = 0.16f;
         const float RoadSpeed = 12f; // cells per second along a road
         const float CellSurface = 0.21f;
@@ -369,7 +371,7 @@ namespace CarMatch.Game {
                 }
                 else if (_driveLeft == 0 && (!_laneDrive || (_target.y == Layout.TrayY && _from.y == Layout.LaneY))) {
                     _laneDrive = false;
-                    _settleLeft = SettleTime;
+                    _settleLeft = SquashTime;
                     if (_face == Face.Happy) {
                         SetFace(Face.Idle);
                     }
@@ -380,7 +382,9 @@ namespace CarMatch.Game {
                 _settleLeft = Mathf.Max(0, _settleLeft - dt);
                 _visual.localRotation = Quaternion.RotateTowards(_visual.localRotation, Quaternion.identity, TurnSpeed * dt);
                 _visual.localPosition = _restPosition;
-                _visual.localScale = new Vector3(1, 1 - Stretch * Mathf.Sin(Mathf.PI * _settleLeft / SettleTime), 1);
+                float squash = Squash * Mathf.Sin(Mathf.PI * _settleLeft / SquashTime);
+                // Widening by half keeps the body inside its one-cell pad.
+                _visual.localScale = new Vector3(1 + squash * 0.5f, 1 - squash, 1);
                 if (_settleLeft == 0) {
                     ResetVisual();
                 }

@@ -43,9 +43,15 @@ namespace CarMatch.Game {
         int[] _slots;
         Trio[] _membership;
         const float Clearance = 0.8f;
+        const int SparkCount = 8;
+        const float SparkTime = 0.3f;
+        const float SparkReach = 0.95f;
+        const float SparkSize = 0.2f;
+        int _liveBursts;
 
         internal IReadOnlyList<CarView> Cars => _cars;
         internal bool HasMerges => _trios.Count > 0;
+        internal int BurstsShown { get; private set; }
         internal bool IsMerging(int id) => _membership[id] != null;
         internal bool ConvergingTogether(int a, int b) => _membership[a] != null
             && _membership[a].Converging && _membership[a] == _membership[b];
@@ -172,6 +178,7 @@ namespace CarMatch.Game {
             _lastTapRank = 0;
             _trios.Clear();
             _garageExits.Clear();
+            _liveBursts = BurstsShown = 0;
             if (_state != null) {
                 _state.CarLeftGarage -= OnGarageExit;
                 _state.CarLeftGrid -= OnCarLeftGrid;
@@ -407,6 +414,7 @@ namespace CarMatch.Game {
             }
             yield return new WaitUntil(() => trio.Cars.TrueForAll(id => _cars[id].LandedAt(middle)));
             TriplePopped?.Invoke();
+            StartCoroutine(Burst(middle, Art.ColourOf(_state.ColourOf(trio.Cars[0]))));
             foreach (int id in trio.Cars) {
                 _cars[id].Pop();
             }
@@ -419,6 +427,31 @@ namespace CarMatch.Game {
             }
             _trios.Remove(trio);
             PlanSlots();
+        }
+
+        // Sparks live under the level root, so Retry removes them with the rest of the level.
+        IEnumerator Burst(Vector3 centre, Color colour) {
+            _liveBursts++;
+            BurstsShown++;
+            Transform[] sparks = new Transform[SparkCount];
+            for (int i = 0; i < SparkCount; i++) {
+                sparks[i] = Box("Spark", _root, centre, Vector3.one * SparkSize, colour).transform;
+            }
+            for (float time = 0; time < SparkTime; time += Time.deltaTime) {
+                float left = 1 - time / SparkTime;
+                for (int i = 0; i < SparkCount; i++) {
+                    float angle = (i + 0.5f) * 2 * Mathf.PI / SparkCount;
+                    // Toward the camera, so the sparks stay in front of the cars parked beside the pop.
+                    sparks[i].localPosition = centre + Vector3.back * 0.5f
+                        + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * (SparkReach * (1 - left * left));
+                    sparks[i].localScale = Vector3.one * (SparkSize * left);
+                }
+                yield return null;
+            }
+            foreach (Transform spark in sparks) {
+                Destroy(spark.gameObject);
+            }
+            _liveBursts--;
         }
 
         // First fit the committed bodies, then admit incoming cars in tap order. With seven pads we can
@@ -522,7 +555,7 @@ namespace CarMatch.Game {
         // animation must keep it true until it finishes (see 02_ARCHITECTURE.md).
         public bool IsBusy {
             get {
-                if (HasMerges) {
+                if (HasMerges || _liveBursts > 0) {
                     return true;
                 }
                 foreach (int id in _order) {
