@@ -29,6 +29,10 @@ namespace CarMatch.Game {
         Booster? _pendingReward;
 
         void Start() {
+#if UNITY_ANDROID
+            // Android caps Unity at 30 fps by default, which makes the driving look rough.
+            Application.targetFrameRate = 60;
+#endif
             LoadLevelFiles();
             _progress = ProgressStore.Load();
             _view = gameObject.AddComponent<BoardView>();
