@@ -6,7 +6,7 @@ namespace CarMatch.Game {
     public enum Face { Idle, Happy, Worried, Excited, Sad }
 
     public sealed class CarView : MonoBehaviour {
-        internal const float DriveTime = 0.2f;
+        internal const float DriveTime = 0.08f; // per cell: boosters and garage exits keep up with RoadSpeed
         // Per pad. Quick, so a triple clears and the gap closes without holding up the next tap.
         const float TraySlideTime = 0.06f;
         internal const float PopTime = 0.10f;
