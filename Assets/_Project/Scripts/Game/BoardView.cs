@@ -18,6 +18,10 @@ namespace CarMatch.Game {
         Vector3[] _trayTargets;
         MeshRenderer _lastSlot;
         Material _boardMaterial;
+        Material _groundMaterial;
+        Material _roadMaterial;
+        Transform _ground;
+        readonly List<Mesh> _levelMeshes = new List<Mesh>();
         MaterialPropertyBlock _tint;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         bool _warningLit;
@@ -35,6 +39,9 @@ namespace CarMatch.Game {
 
         void Awake() {
             _boardMaterial = Resources.Load<Material>("Visuals/Board");
+            _groundMaterial = PavingMaterial("ground");
+            _roadMaterial = PavingMaterial("road");
+            _roadMaterial.mainTextureScale = Vector2.one * 0.5f;
             _tint = new MaterialPropertyBlock();
             Light key = RenderSettings.sun;
             if (key == null) {
@@ -58,8 +65,15 @@ namespace CarMatch.Game {
             _camera = Camera.main;
             _root = new GameObject("Level").transform;
             _root.SetParent(transform, true);
-            FitCamera();
             _root.rotation = Layout.LevelRotation;
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            ground.name = "Paved ground";
+            Destroy(ground.GetComponent<Collider>());
+            ground.GetComponent<MeshRenderer>().sharedMaterial = _groundMaterial;
+            _ground = ground.transform;
+            _ground.SetParent(_root, false);
+            _ground.localPosition = Vector3.forward * 0.55f;
+            FitCamera();
 
             BuildBoard();
             _lastSlot = BuildSlots(state.Tray.Size);
@@ -68,7 +82,7 @@ namespace CarMatch.Game {
             _cars = new CarView[state.CarTotal];
             _trayTargets = new Vector3[state.CarTotal];
             for (int id = 0; id < _cars.Length; id++) {
-                var root = new GameObject($"Car {id}");
+                GameObject root = new GameObject($"Car {id}");
                 root.transform.SetParent(_root, false);
                 CarView car = root.AddComponent<CarView>();
                 car.Init(id, Art.ColourOf(state.ColourOf(id)), OnArrival);
@@ -83,7 +97,17 @@ namespace CarMatch.Game {
         }
 
         void OnArrival(int id) => CarArrived?.Invoke(id);
-        void OnDestroy() => ClearLevel();
+        Material PavingMaterial(string tile) {
+            Material material = new Material(_boardMaterial);
+            material.mainTexture = Resources.Load<Texture2D>("Visuals/UI/" + tile);
+            return material;
+        }
+
+        void OnDestroy() {
+            ClearLevel();
+            Destroy(_groundMaterial);
+            Destroy(_roadMaterial);
+        }
 
         void ClearLevel() {
             StopAllCoroutines();
@@ -99,6 +123,10 @@ namespace CarMatch.Game {
                 _root.gameObject.SetActive(false);
                 Destroy(_root.gameObject);
             }
+            foreach (Mesh mesh in _levelMeshes) {
+                Destroy(mesh);
+            }
+            _levelMeshes.Clear();
             _counts.Clear();
             _waiting.Clear();
         }
@@ -121,14 +149,40 @@ namespace CarMatch.Game {
             renderer.SetPropertyBlock(_tint);
         }
 
+        MeshRenderer Surface(string label, PavementMesh pieces, float depth, Material material, Color colour) {
+            GameObject surface = new GameObject(label);
+            surface.transform.SetParent(_root, false);
+            surface.transform.localPosition = Vector3.forward * depth;
+            Mesh mesh = pieces.Bake(label);
+            _levelMeshes.Add(mesh);
+            surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = surface.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            Tint(renderer, colour);
+            return renderer;
+        }
+
+        static bool IsRoad(Board board, int x, int y) =>
+            board.InBounds(x, y) && board.KindAt(x, y) == CellKind.Road;
+
         void BuildBoard() {
+            PavementMesh plaza = new PavementMesh();
+            PavementMesh curb = new PavementMesh();
             Board board = _state.Board;
             for (int y = 0; y < board.Rows; y++) {
                 for (int x = 0; x < board.Columns; x++) {
                     CellKind kind = board.KindAt(x, y);
                     Vector3 cell = Layout.Cell(board, x, y);
                     if (kind == CellKind.Road) {
-                        Box("Road", _root, cell + Vector3.forward * 0.25f, new Vector3(0.96f, 0.96f, 0.08f), Art.Road);
+                        plaza.Plate(cell, 1, 1);
+                        for (int side = -1; side <= 1; side += 2) {
+                            if (!IsRoad(board, x + side, y)) {
+                                curb.Plate(cell + Vector3.right * (0.47f * side), 0.08f, 1, 0.039f);
+                            }
+                            if (!IsRoad(board, x, y + side)) {
+                                curb.Plate(cell - Vector3.up * (0.47f * side), 1, 0.08f, 0.039f);
+                            }
+                        }
                     }
                     else if (kind == CellKind.Wall) {
                         Box("Wall", _root, cell + Vector3.forward * 0.12f, new Vector3(0.92f, 0.92f, 0.34f), Art.Wall);
@@ -136,6 +190,8 @@ namespace CarMatch.Game {
                     }
                 }
             }
+            Surface("Paved plaza", plaza, 0.21f, _roadMaterial, Color.white);
+            Surface("Kerbstones", curb, 0.19f, _boardMaterial, Art.Curb);
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             foreach (Garage garage in _state.Garages) {
                 BuildGarage(board, garage, font);
@@ -171,13 +227,30 @@ namespace CarMatch.Game {
         }
 
         MeshRenderer BuildSlots(int size) {
-            MeshRenderer last = null;
-            for (int i = 0; i < size; i++) {
-                Vector3 point = Layout.Slot(size, i, Layout.TrayY);
-                Box("Pad rim", _root, point + Vector3.forward * 0.32f, new Vector3(0.96f, 0.96f, 0.14f), Art.TrayRim);
-                last = Box("Pad inset", _root, point + Vector3.forward * 0.24f, new Vector3(0.84f, 0.84f, 0.02f), Art.Tray);
+            Vector2 centre = new Vector2(0, Layout.TrayY);
+            PavementMesh rim = new PavementMesh();
+            rim.Plate(centre, size + 0.14f, 1.12f, 0.22f);
+            Surface("Tray frame", rim, 0.32f, _boardMaterial, Art.TrayRim);
+            PavementMesh well = new PavementMesh();
+            well.Plate(centre, size - 0.04f, 0.92f, 0.15f);
+            Surface("Tray well", well, 0.27f, _boardMaterial, Art.Tray);
+            PavementMesh dividers = new PavementMesh();
+            for (int i = 1; i < size; i++) {
+                Vector2 divider = Layout.Slot(size, i, Layout.TrayY) - Vector3.right * 0.5f;
+                dividers.Plate(divider, 0.035f, 0.85f, 0.016f);
             }
-            return last;
+            Surface("Tray dividers", dividers, 0.25f, _boardMaterial, Art.TrayRim);
+            PavementMesh warning = new PavementMesh();
+            // A rim, not a filled pad: a solid red block read as a broken car parked in the last slot.
+            Vector2 last = Layout.Slot(size, size - 1, Layout.TrayY);
+            const float Rim = 0.07f;
+            warning.Plate(last + Vector2.up * 0.395f, 0.92f, Rim);
+            warning.Plate(last + Vector2.down * 0.395f, 0.92f, Rim);
+            warning.Plate(last + Vector2.left * 0.425f, Rim, 0.86f);
+            warning.Plate(last + Vector2.right * 0.425f, Rim, 0.86f);
+            MeshRenderer lamp = Surface("Last slot warning", warning, 0.24f, _boardMaterial, Art.Warning);
+            lamp.enabled = false;
+            return lamp;
         }
 
         // Runs before Core clears a triple, so the newcomer drives to its real slot next to its colour
@@ -260,7 +333,7 @@ namespace CarMatch.Game {
 
         void Refresh(bool instant) {
             Board board = _state.Board;
-            var free = new HashSet<(int, int)>(board.CarsWithRoadOut());
+            HashSet<(int, int)> free = new HashSet<(int, int)>(board.CarsWithRoadOut());
             for (int y = 0; y < board.Rows; y++) {
                 for (int x = 0; x < board.Columns; x++) {
                     int id = board.CarAt(x, y);
@@ -315,6 +388,11 @@ namespace CarMatch.Game {
 
         void FitCamera() {
             Layout.Fit(_camera);
+            float height = _camera.orthographicSize * 2;
+            Vector2 span = new Vector2(height * _camera.aspect + 2,
+                height / Mathf.Cos(Layout.TiltDegrees * Mathf.Deg2Rad) + 2);
+            _ground.localScale = new Vector3(span.x, span.y, 1);
+            _groundMaterial.mainTextureScale = span * 0.5f;
             _screenSize = new Vector2Int(Screen.width, Screen.height);
         }
 
@@ -334,7 +412,7 @@ namespace CarMatch.Game {
         void UpdateWarning() {
             bool warn = _state.Tray.Cars.Count == _state.Tray.Size - 1 && Mathf.Repeat(Time.time, 0.72f) < 0.36f;
             if (warn != _warningLit) {
-                Tint(_lastSlot, warn ? Art.Warning : Art.Tray);
+                _lastSlot.enabled = warn;
                 _warningLit = warn;
             }
         }
@@ -343,7 +421,7 @@ namespace CarMatch.Game {
             EnsureCameraFit();
             // The camera is tilted, so a tap must be traced down to the level's plane, not taken at a fixed depth.
             Ray ray = _camera.ScreenPointToRay(screenPos);
-            var plane = new Plane(_root.forward, _root.position);
+            Plane plane = new Plane(_root.forward, _root.position);
             return plane.Raycast(ray, out float distance)
                 ? (Vector2)_root.InverseTransformPoint(ray.GetPoint(distance))
                 : new Vector2(float.NaN, float.NaN);

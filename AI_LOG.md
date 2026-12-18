@@ -43,3 +43,5 @@ These really happened. Pick the relevant ones, put them in your own words, and d
 - The AI set difficulty targets by estimate. You asked for a formula.
 - The first version had a bug: a double tap in front of a garage took a car the player had not seen yet.
 | V6 sounds swap | Claude | Replaced the ElevenLabs takes with Kenney CC0 clips picked by name per event, listed in `SOURCES.md` | The user found the generated sounds poor; picks were made without listening, so the user judges them in Play |
+| HUD buttons fix | Claude | Found the HUD buttons did nothing in Play while board taps and the uGUI menu worked; moved HUD clicks to the Input System pointer (`Hud.Press`), OnGUI only draws | The user reported every in-game button dead; not reproducible from the bridge, so the user confirms in Play |
+| V6 full visual pass | Codex | Generated original paving, HUD skins and glyphs, built road curbs and a divided tray, and restyled the gameplay HUD and panels |
